@@ -1,0 +1,736 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MemoryCraft Studio</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-hand: 'Caveat', cursive;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      font-family: var(--font-sans);
+      margin: 0;
+      padding: 0;
+      background: #fdf7f2;
+      color: #1f172a;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .font-serif { font-family: var(--font-serif); }
+    .font-hand { font-family: var(--font-hand); }
+
+    .perspective-1000 { perspective: 1200px; }
+    .preserve-3d { transform-style: preserve-3d; transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1); }
+    .backface-hidden { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+    .rotate-y-180 { transform: rotateY(180deg); }
+
+    .developing-img {
+      filter: blur(18px) brightness(0.32) sepia(0.75);
+      transition: filter 1.5s ease-out;
+    }
+    .developed-img {
+      filter: blur(0px) brightness(1) sepia(0);
+    }
+
+    .lined-paper {
+      background-color: #fffdf7;
+      background-image: linear-gradient(transparent 27px, #e6dccd 28px);
+      background-size: 100% 28px;
+      line-height: 28px;
+    }
+
+    @keyframes softPulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.07); }
+    }
+    .animate-soft-pulse { animation: softPulse 2s ease-in-out infinite; }
+
+    @keyframes floatUp {
+      0% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-230px) scale(0.45); opacity: 0; }
+    }
+    .lantern-fly { animation: floatUp 2.6s ease-in forwards; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Clean 3-Option Header -->
+  <header class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-rose-100/80 px-4 py-3">
+    <div class="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-rose-500 to-pink-500 flex items-center justify-center text-white font-extrabold shadow-sm">
+          M
+        </div>
+        <span class="font-serif font-bold text-lg tracking-tight text-slate-900">
+          MemoryCraft <span class="text-rose-500">Studio</span>
+        </span>
+      </div>
+
+      <nav class="flex items-center bg-slate-100 p-1 rounded-full gap-1">
+        <button id="nav-birthday" onclick="selectMode('birthday')" class="px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-rose-500 text-white shadow-sm">
+          Happy Birthday
+        </button>
+        <button id="nav-friends" onclick="selectMode('friends')" class="px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900">
+          Friends
+        </button>
+        <button id="nav-newyear" onclick="selectMode('newyear')" class="px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900">
+          2027
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- POLAROID MODES (HAPPY BIRTHDAY & FRIENDS) -->
+  <main id="view-polaroid" class="flex-1 w-full max-w-4xl mx-auto px-4 py-6 sm:py-8">
+
+    <div class="flex justify-center mb-6">
+      <div class="inline-flex bg-white p-1 rounded-full shadow-sm border border-rose-100">
+        <button id="btn-view-editor" onclick="toggleSubView('editor')" class="px-5 py-2 rounded-full text-xs sm:text-sm font-bold bg-slate-900 text-white transition">
+          Create Surprise
+        </button>
+        <button id="btn-view-preview" onclick="toggleSubView('preview')" class="px-5 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition">
+          Live Preview
+        </button>
+      </div>
+    </div>
+
+    <!-- CREATOR STUDIO -->
+    <section id="section-editor" class="space-y-6">
+      <div class="bg-white rounded-3xl p-5 sm:p-8 shadow-sm border border-rose-100/80 space-y-6">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p id="editor-badge" class="text-[11px] font-bold uppercase tracking-widest text-rose-500">Birthday Edition</p>
+            <h1 id="editor-heading" class="font-serif font-bold text-2xl sm:text-3xl text-slate-900">Build a Birthday Surprise</h1>
+          </div>
+          <button onclick="toggleNameMode()" id="btn-name-mode" class="px-3.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-xs font-bold hover:bg-rose-100 transition">
+            Use Single Name
+          </button>
+        </div>
+
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div id="name-grid" class="grid grid-cols-2 gap-3 sm:col-span-2">
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">First Name</label>
+              <input id="input-first" type="text" value="Aarohi" oninput="syncText()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-rose-400" />
+            </div>
+            <div id="wrap-last">
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Last Name</label>
+              <input id="input-last" type="text" value="Sen" oninput="syncText()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-rose-400" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">From (Your Name)</label>
+            <input id="input-sender" type="text" value="Sahin" oninput="syncText()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-rose-400" />
+          </div>
+
+          <div id="wrap-dob">
+            <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-500 mb-1.5">Date of Birth</label>
+            <input id="input-dob" type="date" value="2002-05-14" oninput="syncText()" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-rose-400" />
+          </div>
+        </div>
+
+        <!-- Dedicated Birthday Note / Wish Box -->
+        <div id="wrap-birthday-note" class="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-rose-600">Birthday Note / Special Letter</label>
+              <p class="text-[11px] text-slate-500">Shown at the top of the birthday preview and included in your collage & video.</p>
+            </div>
+            <button type="button" onclick="fillBirthdayWish()" class="px-3 py-1.5 rounded-lg bg-white border border-rose-200 text-rose-600 text-xs font-bold hover:bg-rose-100 transition">
+              ✨ Sample Wish
+            </button>
+          </div>
+          <textarea id="input-birthday-note" rows="3" oninput="syncText()" placeholder="Write your heartfelt Happy Birthday note here..." class="w-full px-3.5 py-2.5 rounded-xl border border-rose-200 bg-white text-sm focus:outline-none focus:border-rose-400">Happy Birthday! May your year be filled with warmth, health, big smiles, and every dream coming true.</textarea>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <!-- Photo Uploader -->
+        <div class="space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="font-bold text-slate-900">Photos (1 to 10)</h2>
+              <p class="text-xs text-slate-500">Add as many or as few as you like — works great with 1 to 10 photos.</p>
+            </div>
+            <label class="cursor-pointer px-4 py-2.5 rounded-xl bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold shadow-sm transition">
+              + Upload Photos
+              <input type="file" accept="image/*" multiple class="hidden" onchange="handleUpload(event)" />
+            </label>
+          </div>
+          <div id="photo-grid" class="grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+        </div>
+
+        <hr class="border-slate-100" />
+
+        <!-- Captions & Back Notes -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="font-bold text-slate-900">Photo Captions & Back Notes</h2>
+            <button onclick="suggestNotes()" class="px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">
+              ✨ Auto-fill Notes
+            </button>
+          </div>
+          <div id="notes-editor" class="space-y-3"></div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap gap-3 pt-2">
+          <button onclick="toggleSubView('preview')" class="flex-1 min-w-[180px] py-3.5 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-bold text-sm shadow-md hover:opacity-95 transition">
+            ▶ Launch Surprise Preview
+          </button>
+          <button onclick="downloadCollage()" class="px-5 py-3.5 rounded-2xl bg-slate-900 text-white font-bold text-sm hover:bg-slate-800 transition">
+            Save Collage PNG
+          </button>
+          <button onclick="exportVideo()" class="px-5 py-3.5 rounded-2xl bg-amber-400 text-slate-950 font-bold text-sm hover:bg-amber-300 transition">
+            Download Video (.webm)
+          </button>
+        </div>
+        <p id="export-msg" class="text-xs font-bold text-rose-600 hidden"></p>
+      </div>
+    </section>
+
+    <!-- LIVE POLAROID PREVIEW -->
+    <section id="section-preview" class="hidden flex flex-col items-center space-y-6 py-2">
+      <div class="text-center space-y-2 max-w-xl">
+        <p id="preview-badge" class="text-xs font-bold uppercase tracking-widest text-rose-500">Happy Birthday</p>
+        <h2 id="preview-title" class="font-serif font-bold text-3xl sm:text-4xl text-slate-900">For Aarohi Sen</h2>
+        <p id="preview-sub" class="text-xs sm:text-sm text-slate-500">Tap the camera button to print each memory.</p>
+        <div id="preview-birthday-note-card" class="lined-paper rounded-2xl px-5 py-4 border border-rose-200 shadow-sm text-left">
+          <p class="text-[10px] font-bold uppercase tracking-widest text-rose-500 mb-1">Birthday Note</p>
+          <p id="preview-birthday-note-text" class="font-hand text-2xl text-slate-800 leading-7"></p>
+          <p id="preview-birthday-note-sig" class="font-serif italic text-xs text-right text-slate-500 mt-1"></p>
+        </div>
+      </div>
+
+      <!-- Camera Body -->
+      <div id="camera-card" class="w-full max-w-sm rounded-[2.5rem] p-6 shadow-xl border-4 border-white flex flex-col items-center gap-5 bg-gradient-to-b from-pink-100 to-rose-200 transition-colors duration-300">
+        <div class="w-full flex items-center justify-between px-2">
+          <div class="w-10 h-6 rounded-md bg-slate-900/80 border-2 border-white"></div>
+          <div class="w-3 h-3 rounded-full bg-rose-500 animate-pulse"></div>
+        </div>
+        <div class="w-28 h-28 rounded-full bg-slate-900 border-8 border-white shadow-inner flex items-center justify-center">
+          <div class="w-16 h-16 rounded-full bg-gradient-to-tr from-slate-800 via-indigo-950 to-slate-700 border-2 border-slate-600 flex items-center justify-center">
+            <div class="w-5 h-5 rounded-full bg-sky-200/40 blur-[1px] -translate-x-2 -translate-y-2"></div>
+          </div>
+        </div>
+        <div class="w-56 h-3 rounded-full bg-slate-900/90 shadow-inner"></div>
+        <div class="flex gap-2 w-full">
+          <button onclick="printNext()" class="flex-1 py-3 rounded-2xl bg-slate-900 text-white text-sm font-bold shadow hover:bg-slate-800 transition">
+            Take a Photo
+          </button>
+          <button onclick="showAllCollage()" class="px-4 py-3 rounded-2xl bg-white/95 text-rose-600 text-xs font-bold shadow hover:bg-white transition">
+            Print All
+          </button>
+        </div>
+        <p id="print-counter" class="text-xs font-bold text-slate-800">0 / 0 printed</p>
+      </div>
+
+      <!-- Active Flip Card -->
+      <div id="polaroid-wrap" class="hidden w-full max-w-xs perspective-1000">
+        <div id="polaroid-card" onclick="this.classList.toggle('rotate-y-180')" class="relative w-full h-[390px] preserve-3d cursor-pointer">
+          <div class="absolute inset-0 backface-hidden bg-white p-3.5 pb-14 rounded-2xl shadow-2xl border border-slate-100 flex flex-col">
+            <div class="w-full h-full bg-slate-200 rounded-lg overflow-hidden">
+              <img id="p-img" src="" class="w-full h-full object-cover developing-img" alt="Memory" />
+            </div>
+            <p id="p-caption" class="font-hand text-2xl text-slate-800 text-center mt-3"></p>
+            <span class="absolute bottom-2.5 right-3.5 text-[10px] font-bold uppercase tracking-wider text-rose-400">Tap to flip ↻</span>
+          </div>
+          <div class="absolute inset-0 backface-hidden rotate-y-180 lined-paper p-6 rounded-2xl shadow-2xl border border-amber-100 flex flex-col justify-between">
+            <div>
+              <p id="p-num" class="text-[11px] font-bold uppercase tracking-widest text-rose-500 mb-3">MEMORY 01</p>
+              <p id="p-note" class="font-hand text-2xl text-slate-800 leading-7"></p>
+            </div>
+            <p id="p-sig" class="font-serif italic text-sm text-right text-slate-500"></p>
+          </div>
+        </div>
+        <div class="flex justify-center gap-2 mt-4">
+          <button onclick="developPhoto()" class="px-4 py-2 rounded-xl bg-rose-500 text-white text-xs font-bold shadow">Shake / Develop</button>
+          <button onclick="printNext()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold shadow">Next Photo →</button>
+        </div>
+      </div>
+
+      <!-- Collage -->
+      <div id="collage-wrap" class="hidden w-full max-w-2xl bg-white rounded-3xl p-6 shadow-xl border border-rose-100 text-center space-y-5">
+        <h3 id="collage-heading" class="font-serif font-bold text-2xl text-slate-900">All Memories</h3>
+        <p id="collage-note" class="font-hand text-2xl text-slate-700 max-w-lg mx-auto"></p>
+        <div id="collage-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
+        <div class="flex flex-wrap justify-center gap-3">
+          <button onclick="resetPreview()" class="px-5 py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold">Back to Camera</button>
+          <button onclick="downloadCollage()" class="px-5 py-2.5 rounded-xl bg-rose-500 text-white text-xs font-bold">Save Collage PNG</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODE 3: NEW YEAR 2027 -->
+  <main id="view-newyear" class="hidden flex-1 w-full bg-gradient-to-b from-[#090e23] via-[#131b42] to-[#080b1c] text-white px-4 py-10 relative overflow-hidden">
+    <canvas id="fw-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+
+    <div class="relative z-10 max-w-md mx-auto text-center space-y-6">
+      <div class="space-y-1">
+        <p class="text-[11px] font-bold uppercase tracking-[0.25em] text-amber-300">New Year 2027</p>
+        <h2 class="font-serif text-3xl sm:text-4xl font-bold">A Promise Under the Stars</h2>
+      </div>
+
+      <div id="ny-dots" class="flex justify-center gap-1.5">
+        <span class="w-6 h-1.5 rounded-full bg-amber-400"></span>
+        <span class="w-2 h-1.5 rounded-full bg-white/30"></span>
+        <span class="w-2 h-1.5 rounded-full bg-white/30"></span>
+        <span class="w-2 h-1.5 rounded-full bg-white/30"></span>
+        <span class="w-2 h-1.5 rounded-full bg-white/30"></span>
+      </div>
+
+      <div id="ny-1" class="bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-7 space-y-4">
+        <p class="text-sm text-indigo-100">Tap the glowing heart to begin</p>
+        <button onclick="setNyStage(2)" class="w-36 h-36 mx-auto rounded-full bg-rose-500/20 border-2 border-dashed border-rose-400 flex items-center justify-center text-6xl animate-soft-pulse hover:bg-rose-500/30 transition">
+          ❤️
+        </button>
+        <p class="text-xs text-amber-200/70">Step 1 of 5</p>
+      </div>
+
+      <div id="ny-2" class="hidden bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-7 space-y-4">
+        <p class="text-sm text-indigo-100">Catch all 3 stars for 2027 wishes</p>
+        <div class="flex justify-center gap-6 py-4">
+          <button onclick="catchStar(this)" class="star-item text-5xl hover:scale-125 transition">⭐</button>
+          <button onclick="catchStar(this)" class="star-item text-5xl hover:scale-125 transition">🌟</button>
+          <button onclick="catchStar(this)" class="star-item text-5xl hover:scale-125 transition">✨</button>
+        </div>
+        <p id="ny-star-txt" class="text-xs font-bold text-amber-300">0 / 3 stars caught</p>
+      </div>
+
+      <div id="ny-3" class="hidden bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-7 space-y-4">
+        <p class="text-sm text-indigo-100">Write your promise for 2027 & release the lantern</p>
+        <input id="ny-promise" type="text" placeholder="e.g. Always stay happy together..." class="w-full px-4 py-3 rounded-xl bg-white/10 border border-white/20 text-white placeholder-white/50 text-sm focus:outline-none focus:border-amber-400" />
+        <div id="ny-lantern" class="text-6xl py-2">🏮</div>
+        <button onclick="flyLantern()" class="w-full py-3.5 rounded-xl bg-amber-400 text-slate-950 font-bold text-sm hover:bg-amber-300 transition">
+          Release Sky Lantern
+        </button>
+      </div>
+
+      <div id="ny-4" class="hidden bg-white/5 backdrop-blur-md border border-white/10 rounded-3xl p-7 space-y-5">
+        <p class="text-sm text-indigo-100">Press & hold for the countdown</p>
+        <button onmousedown="beginHold()" onmouseup="endHold()" ontouchstart="beginHold()" ontouchend="endHold()" class="w-32 h-32 mx-auto rounded-full bg-gradient-to-tr from-rose-600 to-amber-400 flex flex-col items-center justify-center shadow-lg shadow-rose-500/30 active:scale-95 transition select-none">
+          <span id="ny-count" class="text-3xl font-extrabold">3</span>
+          <span class="text-[10px] uppercase tracking-wider font-bold">Hold</span>
+        </button>
+        <p class="text-xs text-white/60">Tap or hold to launch fireworks</p>
+      </div>
+
+      <div id="ny-5" class="hidden bg-white/10 backdrop-blur-md border border-amber-300/30 rounded-3xl p-7 space-y-4">
+        <div class="text-5xl">🎆</div>
+        <h3 class="font-serif text-3xl font-bold text-amber-300">Happy New Year 2027!</h3>
+        <p id="ny-final-quote" class="text-sm italic text-rose-100 bg-white/5 rounded-xl p-3.5 border border-white/10"></p>
+        <div class="flex flex-col gap-2.5 pt-2">
+          <button onclick="replyWhatsApp()" class="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition">
+            Reply on WhatsApp
+          </button>
+          <button onclick="setNyStage(1)" class="w-full py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white text-xs font-semibold">
+            Replay 2027 Experience
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let mode = 'birthday';
+    let singleName = false;
+    let currentIdx = -1;
+    let photos = [
+      { url: makeSample('#fb7185', 'Moment 01'), caption: 'Pure joy', note: 'Wishing you endless laughter and brightest mornings ahead.' },
+      { url: makeSample('#fbbf24', 'Moment 02'), caption: 'Best memories', note: 'Every picture reminds me how lucky I am to know you.' },
+      { url: makeSample('#818cf8', 'Moment 03'), caption: 'Always shining', note: 'May this next chapter bring everything you dream of.' }
+    ];
+
+    function makeSample(color, text) {
+      const c = document.createElement('canvas');
+      c.width = 500; c.height = 500;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 500, 500);
+      g.addColorStop(0, color);
+      g.addColorStop(1, '#1e1b2e');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 500, 500);
+      ctx.fillStyle = 'rgba(255,255,255,0.9)';
+      ctx.font = 'bold 34px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText(text, 250, 260);
+      return c.toDataURL('image/png');
+    }
+
+    function selectMode(m) {
+      mode = m;
+      const isNY = m === 'newyear';
+      document.getElementById('view-polaroid').classList.toggle('hidden', isNY);
+      document.getElementById('view-newyear').classList.toggle('hidden', !isNY);
+
+      const navIds = { birthday: 'nav-birthday', friends: 'nav-friends', newyear: 'nav-newyear' };
+      Object.entries(navIds).forEach(([key, id]) => {
+        const el = document.getElementById(id);
+        if (key === m) {
+          el.className = key === 'newyear'
+            ? 'px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-indigo-900 text-amber-300 shadow-sm'
+            : key === 'friends'
+              ? 'px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-sky-500 text-white shadow-sm'
+              : 'px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition bg-rose-500 text-white shadow-sm';
+        } else {
+          el.className = 'px-3.5 sm:px-4 py-1.5 rounded-full text-xs sm:text-sm font-bold transition text-slate-600 hover:text-slate-900';
+        }
+      });
+
+      if (isNY) {
+        initFireworks();
+        return;
+      }
+
+      const isBday = m === 'birthday';
+      document.getElementById('wrap-dob').classList.toggle('hidden', !isBday);
+      document.getElementById('wrap-birthday-note').classList.toggle('hidden', !isBday);
+      document.getElementById('preview-birthday-note-card').classList.toggle('hidden', !isBday);
+      document.getElementById('editor-badge').textContent = isBday ? 'Birthday Edition' : 'Friends Edition';
+      document.getElementById('editor-badge').className = isBday
+        ? 'text-[11px] font-bold uppercase tracking-widest text-rose-500'
+        : 'text-[11px] font-bold uppercase tracking-widest text-sky-600';
+      document.getElementById('editor-heading').textContent = isBday ? 'Build a Birthday Surprise' : 'Build a Friends Surprise';
+      document.getElementById('camera-card').className = isBday
+        ? 'w-full max-w-sm rounded-[2.5rem] p-6 shadow-xl border-4 border-white flex flex-col items-center gap-5 bg-gradient-to-b from-pink-100 to-rose-200 transition-colors duration-300'
+        : 'w-full max-w-sm rounded-[2.5rem] p-6 shadow-xl border-4 border-white flex flex-col items-center gap-5 bg-gradient-to-b from-sky-100 to-indigo-200 transition-colors duration-300';
+      syncText();
+    }
+
+    function toggleSubView(v) {
+      const isEdit = v === 'editor';
+      document.getElementById('section-editor').classList.toggle('hidden', !isEdit);
+      document.getElementById('section-preview').classList.toggle('hidden', isEdit);
+      document.getElementById('btn-view-editor').className = isEdit
+        ? 'px-5 py-2 rounded-full text-xs sm:text-sm font-bold bg-slate-900 text-white transition'
+        : 'px-5 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('btn-view-preview').className = !isEdit
+        ? 'px-5 py-2 rounded-full text-xs sm:text-sm font-bold bg-slate-900 text-white transition'
+        : 'px-5 py-2 rounded-full text-xs sm:text-sm font-bold text-slate-600 hover:text-slate-900 transition';
+      if (!isEdit) resetPreview();
+    }
+
+    function toggleNameMode() {
+      singleName = !singleName;
+      document.getElementById('wrap-last').classList.toggle('hidden', singleName);
+      document.getElementById('name-grid').className = singleName ? 'grid grid-cols-1 gap-3 sm:col-span-2' : 'grid grid-cols-2 gap-3 sm:col-span-2';
+      document.getElementById('btn-name-mode').textContent = singleName ? 'Use First + Last Name' : 'Use Single Name';
+      syncText();
+    }
+
+    function getFullName() {
+      const f = document.getElementById('input-first').value.trim() || 'Friend';
+      const l = document.getElementById('input-last').value.trim();
+      return singleName || !l ? f : `${f} ${l}`;
+    }
+
+    function getBirthdayNote() {
+      return document.getElementById('input-birthday-note').value.trim();
+    }
+
+    function fillBirthdayWish() {
+      document.getElementById('input-birthday-note').value =
+        `Happy Birthday, ${getFullName()}! Thank you for bringing so much light into our lives. Wishing you health, peace, and unforgettable moments all year long.`;
+      syncText();
+    }
+
+    function getAgeText() {
+      if (mode !== 'birthday') return '';
+      const dob = document.getElementById('input-dob').value;
+      if (!dob) return '';
+      const b = new Date(dob);
+      const now = new Date();
+      let age = now.getFullYear() - b.getFullYear();
+      const m = now.getMonth() - b.getMonth();
+      if (m < 0 || (m === 0 && now.getDate() < b.getDate())) age--;
+      return age > 0 && age < 120 ? ` • Celebrating ${age} Amazing Years` : '';
+    }
+
+    function syncText() {
+      const name = getFullName();
+      const sender = document.getElementById('input-sender').value.trim() || 'Best wishes';
+      const note = getBirthdayNote();
+      const isBday = mode === 'birthday';
+      document.getElementById('preview-badge').textContent = isBday ? 'Happy Birthday' : 'Best Friends Forever';
+      document.getElementById('preview-title').textContent = `For ${name}`;
+      document.getElementById('preview-sub').textContent = isBday
+        ? `Tap the camera to print each birthday memory${getAgeText()}.`
+        : 'Tap the camera to print each friendship memory.';
+      document.getElementById('preview-birthday-note-text').textContent = note || 'Wishing you a wonderful birthday!';
+      document.getElementById('preview-birthday-note-sig').textContent = `— ${sender}`;
+      document.getElementById('collage-heading').textContent = isBday ? `Happy Birthday, ${name}` : `Friends Forever — ${name}`;
+      document.getElementById('collage-note').textContent = isBday && note ? `"${note}"` : '';
+    }
+
+    function handleUpload(e) {
+      const files = Array.from(e.target.files).slice(0, Math.max(0, 10 - photos.length));
+      files.forEach(file => {
+        const r = new FileReader();
+        r.onload = ev => {
+          photos.push({ url: ev.target.result, caption: 'Special moment', note: 'So glad we have this memory together!' });
+          renderEditor();
+        };
+        r.readAsDataURL(file);
+      });
+    }
+
+    function removePhoto(idx) {
+      if (photos.length <= 1) return;
+      photos.splice(idx, 1);
+      renderEditor();
+    }
+
+    function renderEditor() {
+      document.getElementById('photo-grid').innerHTML = photos.map((p, i) => `
+        <div class="relative rounded-xl overflow-hidden border border-slate-200 bg-slate-50 aspect-square">
+          <img src="${p.url}" class="w-full h-full object-cover" />
+          <button onclick="removePhoto(${i})" class="absolute top-1.5 right-1.5 w-6 h-6 rounded-full bg-black/70 text-white text-xs font-bold">×</button>
+          <span class="absolute bottom-1 left-1.5 text-[10px] font-bold bg-white/95 px-1.5 py-0.5 rounded">#${i+1}</span>
+        </div>
+      `).join('');
+
+      document.getElementById('notes-editor').innerHTML = photos.map((p, i) => `
+        <div class="flex gap-3 p-3 rounded-2xl border border-slate-100 bg-slate-50/70">
+          <img src="${p.url}" class="w-16 h-16 rounded-xl object-cover shrink-0" />
+          <div class="flex-1 space-y-2">
+            <input type="text" value="${p.caption}" oninput="photos[${i}].caption=this.value" placeholder="Short caption" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs font-semibold bg-white" />
+            <textarea rows="2" oninput="photos[${i}].note=this.value" placeholder="Secret note on the back" class="w-full px-3 py-1.5 rounded-lg border border-slate-200 text-xs bg-white">${p.note}</textarea>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function suggestNotes() {
+      const pool = mode === 'birthday'
+        ? ['Happy Birthday! Hope your year shines bright.', 'So grateful for your smile and warmth.', 'May every dream come true this year!']
+        : ['Thanks for always having my back.', 'No distance can change our crazy bond.', 'Best friend energy forever!'];
+      photos.forEach((p, i) => p.note = pool[i % pool.length]);
+      renderEditor();
+    }
+
+    function resetPreview() {
+      currentIdx = -1;
+      syncText();
+      document.getElementById('camera-card').classList.remove('hidden');
+      document.getElementById('polaroid-wrap').classList.add('hidden');
+      document.getElementById('collage-wrap').classList.add('hidden');
+      document.getElementById('print-counter').textContent = `0 / ${photos.length} printed`;
+    }
+
+    function printNext() {
+      currentIdx++;
+      if (currentIdx >= photos.length) {
+        showAllCollage();
+        return;
+      }
+      const p = photos[currentIdx];
+      document.getElementById('polaroid-wrap').classList.remove('hidden');
+      document.getElementById('polaroid-card').classList.remove('rotate-y-180');
+      const img = document.getElementById('p-img');
+      img.classList.remove('developed-img');
+      img.classList.add('developing-img');
+      img.src = p.url;
+      document.getElementById('p-caption').textContent = p.caption;
+      document.getElementById('p-note').textContent = p.note;
+      document.getElementById('p-num').textContent = `MEMORY ${String(currentIdx+1).padStart(2,'0')} / ${String(photos.length).padStart(2,'0')}`;
+      document.getElementById('p-sig').textContent = `— ${document.getElementById('input-sender').value.trim() || 'Best wishes'}`;
+      document.getElementById('print-counter').textContent = `${currentIdx+1} / ${photos.length} printed`;
+    }
+
+    function developPhoto() {
+      document.getElementById('p-img').classList.add('developed-img');
+    }
+
+    function showAllCollage() {
+      document.getElementById('camera-card').classList.add('hidden');
+      document.getElementById('polaroid-wrap').classList.add('hidden');
+      document.getElementById('collage-wrap').classList.remove('hidden');
+      document.getElementById('collage-grid').innerHTML = photos.map(p => `
+        <div class="bg-white p-1.5 pb-5 rounded-lg shadow border border-slate-100">
+          <img src="${p.url}" class="w-full aspect-square object-cover rounded-sm" />
+          <p class="font-hand text-sm text-slate-700 truncate mt-1">${p.caption}</p>
+        </div>
+      `).join('');
+    }
+
+    async function downloadCollage() {
+      const c = document.createElement('canvas');
+      c.width = 1200; c.height = 1200;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#fdf7f2';
+      ctx.fillRect(0, 0, 1200, 1200);
+      ctx.fillStyle = '#1f172a';
+      ctx.font = 'bold 50px Georgia';
+      ctx.textAlign = 'center';
+      ctx.fillText(`For ${getFullName()}`, 600, 90);
+
+      let startY = 155;
+      if (mode === 'birthday' && getBirthdayNote()) {
+        ctx.fillStyle = '#881337';
+        ctx.font = 'italic 26px Georgia';
+        ctx.fillText(getBirthdayNote().slice(0, 95), 600, 140);
+        startY = 185;
+      }
+
+      const cols = Math.min(3, photos.length);
+      const cell = 320, gap = 40;
+      const startX = (1200 - (cols * cell + (cols - 1) * gap)) / 2;
+
+      for (let i = 0; i < photos.length; i++) {
+        const img = new Image();
+        img.src = photos[i].url;
+        await new Promise(r => img.onload = r);
+        const col = i % cols, row = Math.floor(i / cols);
+        const x = startX + col * (cell + gap);
+        const y = startY + row * (cell + 60);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(x - 10, y - 10, cell + 20, cell + 50);
+        ctx.drawImage(img, x, y, cell, cell);
+      }
+
+      const a = document.createElement('a');
+      a.download = `memorycraft-${getFullName().toLowerCase().replace(/\s+/g,'-')}.png`;
+      a.href = c.toDataURL('image/png');
+      a.click();
+    }
+
+    async function exportVideo() {
+      const msg = document.getElementById('export-msg');
+      msg.classList.remove('hidden');
+      msg.textContent = 'Creating video... please wait a few seconds.';
+      const c = document.createElement('canvas');
+      c.width = 720; c.height = 720;
+      const ctx = c.getContext('2d');
+      const stream = c.captureStream(30);
+      const rec = new MediaRecorder(stream, { mimeType: 'video/webm' });
+      const chunks = [];
+      rec.ondataavailable = e => chunks.push(e.data);
+      rec.onstop = () => {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(new Blob(chunks, { type: 'video/webm' }));
+        a.download = `memorycraft-${mode}.webm`;
+        a.click();
+        msg.textContent = 'Video downloaded successfully!';
+      };
+      rec.start();
+      const bdayNote = mode === 'birthday' ? getBirthdayNote() : '';
+      for (let i = 0; i < photos.length; i++) {
+        const img = new Image();
+        img.src = photos[i].url;
+        await new Promise(r => img.onload = r);
+        for (let f = 0; f < 45; f++) {
+          ctx.fillStyle = mode === 'friends' ? '#0f172a' : '#1f1220';
+          ctx.fillRect(0, 0, 720, 720);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(110, 95, 500, 535);
+          ctx.drawImage(img, 130, 115, 460, 420);
+          ctx.fillStyle = '#1f172a';
+          ctx.font = 'bold 26px Georgia';
+          ctx.textAlign = 'center';
+          ctx.fillText(photos[i].caption, 360, 580);
+          if (bdayNote) {
+            ctx.fillStyle = '#fde68a';
+            ctx.font = 'italic 20px Georgia';
+            ctx.fillText(bdayNote.slice(0, 68), 360, 675);
+          }
+          await new Promise(r => setTimeout(r, 33));
+        }
+      }
+      rec.stop();
+    }
+
+    // 2027 Mini-Game
+    let stars = 0, timer = null, count = 3;
+    function setNyStage(n) {
+      [1,2,3,4,5].forEach(i => document.getElementById('ny-' + i).classList.toggle('hidden', i !== n));
+      const dots = document.getElementById('ny-dots').children;
+      for (let i = 0; i < dots.length; i++) {
+        dots[i].className = i === n - 1 ? 'w-6 h-1.5 rounded-full bg-amber-400' : 'w-2 h-1.5 rounded-full bg-white/30';
+      }
+      if (n === 2) {
+        stars = 0;
+        document.querySelectorAll('.star-item').forEach(b => b.style.opacity = '1');
+        document.getElementById('ny-star-txt').textContent = '0 / 3 stars caught';
+      }
+      if (n === 5) {
+        const p = document.getElementById('ny-promise').value.trim() || 'Wishing us a magical, joyful 2027 together!';
+        document.getElementById('ny-final-quote').textContent = `"${p}"`;
+      }
+    }
+    function catchStar(btn) {
+      if (btn.style.opacity === '0.2') return;
+      btn.style.opacity = '0.2';
+      stars++;
+      document.getElementById('ny-star-txt').textContent = `${stars} / 3 stars caught`;
+      if (stars >= 3) setTimeout(() => setNyStage(3), 400);
+    }
+    function flyLantern() {
+      const l = document.getElementById('ny-lantern');
+      l.classList.add('lantern-fly');
+      setTimeout(() => { l.classList.remove('lantern-fly'); setNyStage(4); }, 1300);
+    }
+    function beginHold() {
+      count = 3;
+      document.getElementById('ny-count').textContent = count;
+      timer = setInterval(() => {
+        count--;
+        if (count <= 0) { clearInterval(timer); setNyStage(5); }
+        else document.getElementById('ny-count').textContent = count;
+      }, 600);
+    }
+    function endHold() {
+      if (timer) { clearInterval(timer); setNyStage(5); }
+    }
+    function replyWhatsApp() {
+      const p = document.getElementById('ny-promise').value.trim() || 'Happy New Year 2027!';
+      window.open(`https://wa.me/?text=${encodeURIComponent('Happy New Year 2027! My promise: ' + p)}`, '_blank');
+    }
+
+    let fwOn = false;
+    function initFireworks() {
+      if (fwOn) return;
+      fwOn = true;
+      const c = document.getElementById('fw-canvas');
+      const ctx = c.getContext('2d');
+      function size() { c.width = c.offsetWidth; c.height = c.offsetHeight; }
+      size(); window.addEventListener('resize', size);
+      const pts = [];
+      setInterval(() => {
+        const x = Math.random() * c.width, y = Math.random() * c.height * 0.5;
+        const hue = Math.random() * 360;
+        for (let i = 0; i < 18; i++) {
+          const a = (Math.PI * 2 * i) / 18;
+          pts.push({ x, y, vx: Math.cos(a)*(1+Math.random()*2), vy: Math.sin(a)*(1+Math.random()*2), life: 60, hue });
+        }
+      }, 1050);
+      function draw() {
+        ctx.clearRect(0, 0, c.width, c.height);
+        for (let i = pts.length - 1; i >= 0; i--) {
+          const p = pts[i];
+          p.x += p.vx; p.y += p.vy; p.vy += 0.03; p.life--;
+          ctx.fillStyle = `hsla(${p.hue}, 90%, 70%, ${p.life/60})`;
+          ctx.beginPath(); ctx.arc(p.x, p.y, 2.3, 0, Math.PI*2); ctx.fill();
+          if (p.life <= 0) pts.splice(i, 1);
+        }
+        requestAnimationFrame(draw);
+      }
+      draw();
+    }
+
+    renderEditor();
+    syncText();
+  </script>
+</body>
+</html>
