@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MemoryCraft Studio</title>
+  <style>
+    :root {
+      --bg: #0c0716;
+      --panel: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.18);
+      --rose: #e11d48;
+      --pink: #fbcfe8;
+      --gold: #fde047;
+      --cyan: #67e8f9;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      min-height: 100vh; color: #fff8fb;
+      background: radial-gradient(circle at 15% 12%, #831843, transparent 42%),
+                  radial-gradient(circle at 85% 88%, #1e1b4b, transparent 48%),
+                  var(--bg);
+      padding: 18px 14px 64px;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; }
+    .head { text-align: center; margin-bottom: 16px; }
+    .head h1 {
+      font-size: clamp(1.85rem, 4.2vw, 2.5rem); font-weight: 900;
+      background: linear-gradient(90deg, #fde047, #fb7185, #c084fc);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .head p { color: var(--pink); font-size: 0.9rem; margin-top: 4px; }
+
+    .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 14px; }
+    @media (min-width: 620px) { .modes { grid-template-columns: repeat(4, 1fr); } }
+    .mode-btn {
+      background: var(--panel); border: 1px solid var(--border); color: #fff;
+      border-radius: 14px; padding: 11px 8px; font-weight: 800; cursor: pointer; transition: 0.2s;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, #e11d48, #9333ea); border-color: #fff;
+      box-shadow: 0 10px 24px rgba(225, 29, 72, 0.35);
+    }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 24px;
+      padding: 18px; backdrop-filter: blur(14px); margin-bottom: 16px;
+    }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.86rem; font-weight: 700; color: var(--pink); margin-bottom: 5px; }
+    input[type="text"], input[type="date"], textarea {
+      width: 100%; background: rgba(9, 11, 24, 0.82); border: 1px solid var(--border);
+      color: #fff; border-radius: 12px; padding: 11px 13px; font-size: 0.95rem; outline: none;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    .drop {
+      border: 2px dashed var(--pink); border-radius: 14px; padding: 14px;
+      text-align: center; cursor: pointer; font-weight: 700; background: rgba(255,255,255,0.04);
+    }
+    .drop input { display: none; }
+    .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; margin-top: 10px; }
+    .thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 2px solid #fff; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb button {
+      position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%;
+      border: none; background: rgba(0,0,0,0.78); color: #fff; cursor: pointer;
+    }
+    .btn-primary {
+      width: 100%; border: none; border-radius: 14px; padding: 13px; font-size: 1rem; font-weight: 900;
+      color: #fff; background: linear-gradient(90deg, #e11d48, #ec4899); cursor: pointer;
+    }
+
+    /* 1. Realistic 3D Birthday Camera */
+    .cam-3d-wrap {
+      background: linear-gradient(180deg, #fff5f7, #ffe4e9); color: #2b1420;
+      border-radius: 28px; padding: 24px 16px; text-align: center;
+      box-shadow: 0 24px 55px rgba(0,0,0,0.5);
+    }
+    .dslr-3d {
+      position: relative; max-width: 340px; margin: 16px auto 0;
+      background: linear-gradient(145deg, #334155 0%, #1e293b 48%, #0f172a 100%);
+      border-radius: 28px; padding: 18px 18px 22px;
+      border: 2px solid rgba(255,255,255,0.28);
+      box-shadow: 0 22px 40px rgba(2,6,23,0.65), inset 0 2px 6px rgba(255,255,255,0.35);
+    }
+    .dslr-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding: 0 4px; }
+    .dslr-grip { width: 52px; height: 14px; border-radius: 999px; background: repeating-linear-gradient(90deg,#475569 0 4px,#0f172a 4px 8px); }
+    .dslr-flash {
+      width: 24px; height: 16px; border-radius: 6px;
+      background: linear-gradient(135deg, #fef08a, #f59e0b); border: 2px solid #e2e8f0;
+      box-shadow: 0 0 12px rgba(250,204,21,0.65);
+    }
+    .dslr-vf { width: 32px; height: 22px; border-radius: 7px; background: #020617; border: 2px solid #94a3b8; }
+    .dslr-lens-outer {
+      width: 152px; height: 152px; margin: 0 auto 16px; border-radius: 50%; padding: 12px; cursor: pointer;
+      background: conic-gradient(from 40deg, #94a3b8, #f8fafc, #334155, #cbd5e1, #0f172a, #94a3b8);
+      box-shadow: 0 14px 28px rgba(0,0,0,0.6), inset 0 0 10px rgba(0,0,0,0.8);
+      transition: transform 0.2s ease;
+    }
+    .dslr-lens-outer:active { transform: scale(0.95); }
+    .dslr-lens-mid {
+      width: 100%; height: 100%; border-radius: 50%; padding: 10px;
+      background: radial-gradient(circle at 30% 25%, #1e293b, #020617 85%);
+      border: 2px solid #475569;
+    }
+    .dslr-lens-glass {
+      position: relative; width: 100%; height: 100%; border-radius: 50%; overflow: hidden;
+      background: radial-gradient(circle at 32% 28%, #7dd3fc 0%, #2563eb 34%, #1e1b4b 72%, #020617 100%);
+      box-shadow: inset 0 6px 14px rgba(255,255,255,0.35), inset 0 -10px 18px rgba(0,0,0,0.85);
+    }
+    .dslr-lens-glass::before {
+      content: ""; position: absolute; top: 14%; left: 18%; width: 42%; height: 22%;
+      border-radius: 999px; transform: rotate(-28deg);
+      background: linear-gradient(180deg, rgba(255,255,255,0.75), rgba(255,255,255,0));
+    }
+    .dslr-shutter {
+      width: 100%; border: none; border-radius: 999px; padding: 12px;
+      background: linear-gradient(90deg, #e11d48, #fb7185); color: #fff; font-weight: 900;
+      font-size: 1rem; cursor: pointer; box-shadow: 0 8px 20px rgba(225,29,72,0.45);
+    }
+
+    /* Heart Reveal & 3D Flip */
+    .reveal { display: none; }
+    .reveal.show { display: block; }
+    .flip-wrap { perspective: 1200px; max-width: 410px; margin: 0 auto 12px; }
+    .flip-box {
+      position: relative; min-height: 415px; transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1); cursor: pointer;
+    }
+    .flip-box.flipped { transform: rotateY(180deg); }
+    .face {
+      position: absolute; inset: 0; backface-visibility: hidden; border-radius: 26px;
+      padding: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    }
+    .front { background: radial-gradient(circle at center, #ffe4e6, #fbcfe8); border: 4px solid #fff; }
+    .heart-stage { position: relative; width: 100%; max-width: 344px; height: 312px; display: flex; align-items: center; justify-content: center; }
+    .heart-center {
+      width: 204px; height: 204px; background: #e11d48; overflow: hidden;
+      clip-path: path("M102 188 C102 188 12 130 12 65 C12 32 38 12 68 12 C86 12 97 22 102 35 C107 22 118 12 136 12 C166 12 192 32 192 65 C192 130 102 188 102 188 Z");
+      display: flex; align-items: center; justify-content: center; z-index: 2;
+    }
+    .heart-center img { width: 100%; height: 100%; object-fit: cover; }
+    .corner {
+      position: absolute; width: 74px; height: 74px; border-radius: 12px; overflow: hidden;
+      border: 3px solid #fff; cursor: pointer; z-index: 3; box-shadow: 0 8px 18px rgba(0,0,0,0.28);
+    }
+    .corner img { width: 100%; height: 100%; object-fit: cover; }
+    .tl { top: 4px; left: 4px; } .tr { top: 4px; right: 4px; } .bl { bottom: 4px; left: 4px; } .br { bottom: 4px; right: 4px; }
+    .back {
+      background: linear-gradient(160deg, #881337, #4c0519); color: #fff;
+      transform: rotateY(180deg); border: 4px solid var(--pink); text-align: left;
+    }
+    .inbox { width: 100%; background: rgba(255,255,255,0.12); border-radius: 16px; padding: 18px; white-space: pre-wrap; line-height: 1.55; }
+
+    /* 2. Friends Film Strip & 3D Deck */
+    .friends-stage {
+      background: linear-gradient(160deg, #0f172a, #134e4a); border: 1px solid rgba(103,232,249,0.35);
+      border-radius: 26px; padding: 22px 16px; text-align: center;
+    }
+    .film-strip {
+      display: flex; gap: 10px; overflow-x: auto; padding: 12px; margin: 14px 0;
+      background: #020617; border-radius: 14px; border-top: 8px dashed #cbd5e1; border-bottom: 8px dashed #cbd5e1;
+    }
+    .film-strip img { width: 86px; height: 86px; object-fit: cover; border-radius: 8px; flex: 0 0 auto; cursor: pointer; border: 2px solid var(--cyan); }
+    .deck-card {
+      max-width: 340px; margin: 0 auto; background: #fff; color: #0f172a;
+      border-radius: 20px; padding: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.45);
+      transform: perspective(900px) rotateY(0deg); transition: transform 0.55s ease; cursor: pointer;
+    }
+    .deck-card.flip { transform: perspective(900px) rotateY(180deg); }
+    .deck-card img { width: 100%; height: 240px; object-fit: cover; border-radius: 14px; }
+
+    /* 3. New Year 2027 Starry Mini-Game (No Camera) */
+    .ny-stage {
+      background: radial-gradient(circle at top, #312e81, #050816 78%);
+      border: 1px solid rgba(253,224,71,0.4); border-radius: 26px; padding: 24px 16px; text-align: center;
+    }
+    .steps { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+    .steps span { width: 26px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.22); }
+    .steps span.on { background: var(--gold); }
+    .ny-box {
+      background: rgba(15,23,42,0.88); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 22px; padding: 26px 16px; min-height: 270px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    }
+    .stars { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+    .star {
+      width: 54px; height: 54px; border-radius: 50%; border: 1px solid var(--gold);
+      background: rgba(253,224,71,0.15); color: var(--gold); font-size: 1.4rem; cursor: pointer;
+    }
+    .star.got { background: #22c55e; color: #fff; border-color: #4ade80; }
+    .gold-btn {
+      border: none; border-radius: 999px; padding: 12px 24px; font-weight: 900;
+      background: linear-gradient(90deg, #fde047, #fb7185); color: #090d16; cursor: pointer;
+    }
+
+    /* 4. Love 3D Sanctuary (No Camera) */
+    .love-stage {
+      perspective: 1000px;
+      background: radial-gradient(circle at center, rgba(244,63,94,0.35), #130512 78%);
+      border: 1px solid rgba(251,113,133,0.45); border-radius: 26px; padding: 24px 16px; text-align: center;
+    }
+    .love-orb {
+      width: 132px; height: 132px; margin: 14px auto; border-radius: 36px;
+      background: radial-gradient(circle at 30% 25%, #fda4af, #e11d48 55%, #881337 100%);
+      display: flex; align-items: center; justify-content: center; font-size: 3.6rem;
+      box-shadow: 0 20px 45px rgba(225,29,72,0.55); cursor: pointer; transition: transform 0.25s ease;
+    }
+
+    .flash { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 999; transition: 0.2s; }
+    .flash.on { opacity: 0.94; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin-top: 10px; }
+    .share { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    .share input { flex: 1; min-width: 180px; }
+    .btn {
+      border: 1px solid var(--border); background: rgba(255,255,255,0.16); color: #fff;
+      border-radius: 12px; padding: 10px; font-weight: 800; cursor: pointer; text-decoration: none; text-align: center;
+    }
+    .btn.rose { background: var(--rose); }
+    .btn.gold { background: var(--gold); color: #111; }
+    .btn.green { background: #16a34a; }
+    .status { text-align: center; color: var(--gold); font-size: 0.85rem; margin-top: 10px; min-height: 20px; }
+    .viewer-mode .creator-only { display: none !important; }
+    .foot { text-align: center; margin-top: 14px; }
+    .foot a { color: var(--pink); font-size: 0.88rem; }
+  </style>
+</head>
+<body>
+  <div class="flash" id="flash"></div>
+  <div class="wrap" id="wrap">
+    <div class="head">
+      <h1>MemoryCraft Studio</h1>
+      <p id="sub">Unique 3D Experiences for Birthday, Friends, 2027 & Love</p>
+    </div>
+
+    <div class="modes creator-only">
+      <button class="mode-btn active" data-mode="birthday">🎂 Happy Birthday</button>
+      <button class="mode-btn" data-mode="friends">📸 Friends</button>
+      <button class="mode-btn" data-mode="newyear2027">🎆 New Year 2027</button>
+      <button class="mode-btn" data-mode="love">💖 Love</button>
+    </div>
+
+    <div class="card creator-only">
+      <div class="field">
+        <label for="nameIn">Name</label>
+        <input type="text" id="nameIn" placeholder="Enter name" />
+      </div>
+      <div class="field">
+        <label for="dobIn">Date of Birth</label>
+        <input type="date" id="dobIn" />
+      </div>
+      <div class="field">
+        <label for="msgIn">Message (Inbox Note)</label>
+        <textarea id="msgIn" placeholder="Write your message..."></textarea>
+      </div>
+      <div class="field">
+        <label>Add Photos (1 to 10)</label>
+        <label class="drop" for="fileIn">
+          📷 Tap to Add Photos
+          <input type="file" id="fileIn" accept="image/*" multiple />
+        </label>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+      <button class="btn-primary" id="saveBtn">Save & Create Link</button>
+    </div>
+
+    <div class="card" id="stageCard" style="display:none;">
+      <div id="modeStage"></div>
+
+      <div class="share creator-only">
+        <input type="text" id="linkOut" readonly />
+        <button class="btn" id="copyBtn">Copy Link</button>
+      </div>
+      <div class="row creator-only">
+        <button class="btn gold" id="giftBtn">Offline Gift (.html)</button>
+        <a class="btn green" id="waBtn" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="foot" id="foot" style="display:none;"><a href="./">Create your own MemoryCraft gift</a></div>
+    </div>
+  </div>
+
+  <script>
+    const TITLES = {
+      birthday: "Happy Birthday",
+      friends: "Friends Forever",
+      newyear2027: "Happy New Year 2027",
+      love: "With All My Love"
+    };
+    let db = null, mode = "birthday", photos = [], idx = 0, opened = false, flipped = false;
+    let nyStep = 0, caught = new Set(), loveTaps = 0, holdTimer = null, holding = false;
+
+    const wrap = document.getElementById("wrap");
+    const nameIn = document.getElementById("nameIn");
+    const dobIn = document.getElementById("dobIn");
+    const msgIn = document.getElementById("msgIn");
+    const fileIn = document.getElementById("fileIn");
+    const thumbs = document.getElementById("thumbs");
+    const stageCard = document.getElementById("stageCard");
+    const modeStage = document.getElementById("modeStage");
+    const statusEl = document.getElementById("status");
+
+    function openDB() {
+      return new Promise((r) => {
+        const req = indexedDB.open("MemoryCraftModesV1", 1);
+        req.onupgradeneeded = () => req.result.createObjectStore("p");
+        req.onsuccess = () => { db = req.result; r(); };
+        req.onerror = () => r();
+      });
+    }
+    async function savePhotos() {
+      if (!db) return;
+      db.transaction("p", "readwrite").objectStore("p").put(photos, "list");
+    }
+    async function loadPhotos() {
+      if (!db) return [];
+      return new Promise((r) => {
+        const req = db.transaction("p", "readonly").objectStore("p").get("list");
+        req.onsuccess = () => r(req.result || []);
+        req.onerror = () => r([]);
+      });
+    }
+
+    function flash() {
+      const f = document.getElementById("flash");
+      f.classList.add("on");
+      setTimeout(() => f.classList.remove("on"), 180);
+    }
+
+    function meta() {
+      return {
+        name: nameIn.value.trim() || "Special One",
+        dob: dobIn.value ? `DOB: ${dobIn.value}` : "",
+        msg: msgIn.value.trim() || "Wishing you endless joy and unforgettable memories!"
+      };
+    }
+
+    function renderModeStage() {
+      const { name, dob, msg } = meta();
+
+      if (mode === "newyear2027") {
+        const steps = [
+          { t: "Ruko! 31 Dec → 2027", b: `Some wishes deserve a starry night, ${name}.`, c: "Enter 2027 Trail →" },
+          { t: "Golden Seal", b: "Tap to seal your promise for the new year.", c: "Continue →" },
+          { t: "Catch 5 Stars", b: "Tap every star to collect your 2027 blessings.", c: "Next →" },
+          { t: "Sky Lantern", b: "Release your lantern into the midnight sky.", c: "Countdown →" },
+          { t: "Hold 3 • 2 • 1", b: "Press & hold to ignite the 2027 fireworks.", c: "HOLD TO LAUNCH" },
+          { t: `Happy New Year 2027, ${name} 🎉`, b: `${dob ? dob + "\n\n" : ""}${msg}`, c: "Replay" }
+        ];
+        const s = steps[nyStep];
+        modeStage.innerHTML = `
+          <div class="ny-stage">
+            <div class="steps">${steps.map((_, i) => `<span class="${i <= nyStep ? "on" : ""}"></span>`).join("")}</div>
+            <div class="ny-box">
+              <div style="color:var(--gold);font-weight:900;font-size:1.25rem;">${s.t}</div>
+              <p style="max-width:440px;line-height:1.6;white-space:pre-wrap;">${s.b}</p>
+              ${nyStep === 2 ? `<div class="stars">${[0,1,2,3,4].map(i => `<button class="star ${caught.has(i) ? "got" : ""}" data-s="${i}">★</button>`).join("")}</div>` : ""}
+              ${nyStep === 4 ? `<button class="gold-btn" id="holdBtn">${s.c}</button>` : `<button class="gold-btn" id="nyNext">${s.c}</button>`}
+              ${nyStep === 5 ? `<a class="btn green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Happy New Year 2027, ${name}! ${msg}`)}">Reply on WhatsApp</a>` : ""}
+            </div>
+          </div>`;
+        modeStage.querySelectorAll(".star").forEach(b => b.onclick = () => { caught.add(Number(b.dataset.s)); renderModeStage(); });
+        document.getElementById("nyNext")?.addEventListener("click", () => { nyStep = nyStep < 5 ? nyStep + 1 : 0; if (nyStep === 0) caught.clear(); renderModeStage(); });
+        const hb = document.getElementById("holdBtn");
+        if (hb) {
+          const start = () => { holding = true; hb.textContent = "Igniting Fireworks..."; holdTimer = setTimeout(() => { if (holding) { nyStep = 5; renderModeStage(); } }, 1100); };
+          const stop = () => { holding = false; clearTimeout(holdTimer); };
+          hb.onmousedown = hb.ontouchstart = start;
+          hb.onmouseup = hb.onmouseleave = hb.ontouchend = stop;
+        }
+        return;
+      }
+
+      if (mode === "friends") {
+        const cur = photos.length ? photos[idx % photos.length] : "";
+        modeStage.innerHTML = `
+          <div class="friends-stage">
+            <div style="color:var(--cyan);font-weight:900;font-size:1.15rem;">📸 Friends Scrapbook Reel • ${name}</div>
+            <div style="font-size:0.84rem;color:#cbd5e1;margin-top:2px;">${dob}</div>
+            ${photos.length ? `<div class="film-strip">${photos.map((src, i) => `<img src="${src}" data-i="${i}" style="${i===idx?'outline:3px solid #fde047':''}" />`).join("")}</div>` : ""}
+            <div class="deck-card ${flipped ? "flip" : ""}" id="friendDeck">
+              ${!flipped
+                ? `${cur ? `<img src="${cur}" />` : `<div style="height:220px;display:flex;align-items:center;justify-content:center;background:#e2e8f0;border-radius:14px;">Add friends photos</div>`}<div style="font-weight:900;margin-top:10px;">${name} • Tap to flip note</div>`
+                : `<div style="min-height:260px;display:flex;flex-direction:column;justify-content:center;padding:12px;text-align:left;white-space:pre-wrap;line-height:1.6;"><strong style="color:#0f766e;margin-bottom:8px;">Inbox Note for ${name}</strong>${msg}</div>`}
+            </div>
+            <div class="row">
+              <button class="btn" id="fPrev">← Prev</button>
+              <button class="btn" id="fFlip">Flip Note</button>
+              <button class="btn" id="fNext">Next →</button>
+            </div>
+          </div>`;
+        modeStage.querySelectorAll(".film-strip img").forEach(im => im.onclick = () => { idx = Number(im.dataset.i); flipped = false; renderModeStage(); });
+        document.getElementById("friendDeck").onclick = () => { flipped = !flipped; renderModeStage(); };
+        document.getElementById("fFlip").onclick = () => { flipped = !flipped; renderModeStage(); };
+        document.getElementById("fPrev").onclick = () => { if (!photos.length) return; idx = (idx - 1 + photos.length) % photos.length; flipped = false; renderModeStage(); };
+        document.getElementById("fNext").onclick = () => { if (!photos.length) return; idx = (idx + 1) % photos.length; flipped = false; renderModeStage(); };
+        return;
+      }
+
+      if (mode === "love") {
+        const unlocked = photos.length ? Math.min(photos.length, Math.floor(loveTaps / 2) + 1) : 0;
+        modeStage.innerHTML = `
+          <div class="love-stage" id="loveBox">
+            <div style="color:#fda4af;font-weight:900;font-size:1.15rem;">💖 3D Love Sanctuary • ${name}</div>
+            <div style="font-size:0.84rem;color:#fecdd3;">${dob}</div>
+            <div class="love-orb" id="loveOrb">💖</div>
+            <p style="font-size:0.88rem;color:#ffe4e6;">Tilt or tap the 3D heart (${Math.min(100, loveTaps * 25)}%) to reveal memories</p>
+            ${unlocked ? `<div style="margin-top:12px;"><img src="${photos[(unlocked - 1) % photos.length]}" style="max-height:190px;border-radius:16px;border:3px solid #fda4af;" /></div>` : ""}
+            <div class="flip-wrap" style="margin-top:14px;">
+              <div class="flip-box ${flipped ? "flipped" : ""}" id="loveFlip" style="min-height:180px;">
+                <div class="face front" style="background:rgba(255,255,255,0.12);color:#fff;border-color:#fda4af;">
+                  <div style="font-weight:900;font-size:1.15rem;">Tap to open Love Inbox Note</div>
+                </div>
+                <div class="face back" style="transform:rotateY(180deg);">
+                  <div class="inbox"><strong>For ${name}</strong>\n\n${msg}</div>
+                </div>
+              </div>
+            </div>
+          </div>`;
+        const box = document.getElementById("loveBox");
+        const orb = document.getElementById("loveOrb");
+        box.onmousemove = (e) => {
+          const r = box.getBoundingClientRect();
+          const rx = ((e.clientY - r.top) / r.height - 0.5) * -28;
+          const ry = ((e.clientX - r.left) / r.width - 0.5) * 28;
+          orb.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg) scale(1.06)`;
+        };
+        orb.onclick = () => { loveTaps += 1; renderModeStage(); };
+        document.getElementById("loveFlip").onclick = () => { flipped = !flipped; renderModeStage(); };
+        return;
+      }
+
+      // 1. Happy Birthday (3D Camera First -> Heart Reveal -> 3D Flip Note)
+      if (!opened) {
+        modeStage.innerHTML = `
+          <div class="cam-3d-wrap">
+            <div style="font-weight:900;color:#9d174d;font-size:1.1rem;">Happy Birthday</div>
+            <div style="font-size:2.1rem;font-weight:900;color:#be185d;">${name}</div>
+            <div style="font-size:0.85rem;color:#831843;font-weight:700;">${dob}</div>
+            <div class="dslr-3d">
+              <div class="dslr-top"><div class="dslr-grip"></div><div class="dslr-flash"></div><div class="dslr-vf"></div></div>
+              <div class="dslr-lens-outer" id="lensBtn"><div class="dslr-lens-mid"><div class="dslr-lens-glass"></div></div></div>
+              <button class="dslr-shutter" id="shutterBtn">Take Birthday Photo</button>
+            </div>
+          </div>`;
+        const snap = () => { flash(); opened = true; flipped = false; renderModeStage(); };
+        document.getElementById("lensBtn").onclick = snap;
+        document.getElementById("shutterBtn").onclick = snap;
+        return;
+      }
+
+      const main = photos.length ? photos[idx % photos.length] : "";
+      const corners = photos.length >= 3 ? ["tl", "tr", "bl", "br"] : [];
+      const cornerHtml = corners.map((c, i) => {
+        const pIdx = (idx + i + 1) % photos.length;
+        return `<div class="corner ${c}" data-i="${pIdx}"><img src="${photos[pIdx]}" /></div>`;
+      }).join("");
+
+      modeStage.innerHTML = `
+        <div class="reveal show">
+          <div class="flip-wrap">
+            <div class="flip-box ${flipped ? "flipped" : ""}" id="bFlip">
+              <div class="face front">
+                <div class="heart-stage">${cornerHtml}<div class="heart-center">${main ? `<img src="${main}" />` : "🎂"}</div></div>
+                <div style="font-size:0.82rem;font-weight:800;color:#831843;margin-top:8px;">Tap heart or Flip Note</div>
+              </div>
+              <div class="face back">
+                <div class="inbox"><strong>Happy Birthday, ${name}</strong>\n${dob ? dob + "\n" : ""}\n${msg}</div>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <button class="btn rose" id="bFlipBtn">Flip Note</button>
+            <button class="btn" style="color:#831843;background:#fbcfe8;" id="bCamBtn">Back to Camera</button>
+          </div>
+        </div>`;
+      const toggle = () => { flipped = !flipped; renderModeStage(); };
+      document.getElementById("bFlip").onclick = toggle;
+      document.getElementById("bFlipBtn").onclick = toggle;
+      document.getElementById("bCamBtn").onclick = () => { opened = false; flipped = false; renderModeStage(); };
+      modeStage.querySelectorAll(".corner").forEach(el => el.onclick = (ev) => { ev.stopPropagation(); idx = Number(el.dataset.i); renderModeStage(); });
+    }
+
+    document.querySelectorAll(".mode-btn").forEach((b) => {
+      b.onclick = () => {
+        mode = b.dataset.mode;
+        opened = false; flipped = false; nyStep = 0; caught.clear(); loveTaps = 0;
+        document.querySelectorAll(".mode-btn").forEach(x => x.classList.toggle("active", x === b));
+        if (stageCard.style.display !== "none") renderModeStage();
+      };
+    });
+
+    fileIn.onchange = (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 10 - photos.length);
+      files.forEach((f) => {
+        const r = new FileReader();
+        r.onload = async () => { photos.push(r.result); renderThumbs(); await savePhotos(); };
+        r.readAsDataURL(f);
+      });
+      fileIn.value = "";
+    };
+
+    function renderThumbs() {
+      thumbs.innerHTML = "";
+      photos.forEach((src, i) => {
+        const d = document.createElement("div");
+        d.className = "thumb";
+        d.innerHTML = `<img src="${src}" /><button type="button">×</button>`;
+        d.querySelector("button").onclick = async () => { photos.splice(i, 1); renderThumbs(); await savePhotos(); };
+        thumbs.appendChild(d);
+      });
+    }
+
+    document.getElementById("saveBtn").onclick = async () => {
+      await savePhotos();
+      opened = false; flipped = false; nyStep = 0; caught.clear(); loveTaps = 0;
+      const q = new URLSearchParams({
+        view: "1",
+        mode,
+        name: nameIn.value.trim() || "Special One",
+        dob: dobIn.value || "",
+        msg: msgIn.value.trim() || ""
+      });
+      const url = `${location.origin}${location.pathname}?${q.toString()}`;
+      document.getElementById("linkOut").value = url;
+      document.getElementById("waBtn").href = `https://wa.me/?text=${encodeURIComponent(url)}`;
+      stageCard.style.display = "block";
+      renderModeStage();
+      statusEl.textContent = `Saved! ${TITLES[mode]} experience is ready.`;
+    };
+
+    document.getElementById("copyBtn").onclick = async () => {
+      await navigator.clipboard.writeText(document.getElementById("linkOut").value);
+      statusEl.textContent = "Link copied!";
+    };
+
+    document.getElementById("giftBtn").onclick = () => {
+      const { name, dob, msg } = meta();
+      const payload = JSON.stringify({ title: TITLES[mode], name, dob, msg, photos });
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gift</title></head><body style="margin:0;background:#0c0716;color:#fff;font-family:system-ui;padding:22px;text-align:center"><div id="app"></div><script>const d=${payload};const imgs=d.photos.map(s=>'<img src="'+s+'" style="width:150px;height:150px;object-fit:cover;border-radius:14px;margin:6px;border:3px solid #fff">').join('');document.getElementById('app').innerHTML='<h2>'+d.title+'</h2><h1>'+d.name+'</h1><p>'+d.dob+'</p><div>'+imgs+'</div><p style="max-width:520px;margin:16px auto;white-space:pre-wrap">'+d.msg+'</p>';<\/script></body></html>`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      a.download = `memorycraft-${mode}.html`;
+      a.click();
+      statusEl.textContent = "Offline Gift (.html) downloaded!";
+    };
+
+    (async () => {
+      await openDB();
+      photos = await loadPhotos();
+      renderThumbs();
+      const q = new URLSearchParams(location.search);
+      if (q.get("view") === "1") {
+        wrap.classList.add("viewer-mode");
+        document.getElementById("foot").style.display = "block";
+        mode = TITLES[q.get("mode")] ? q.get("mode") : "birthday";
+        nameIn.value = q.get("name") || "";
+        dobIn.value = q.get("dob") || "";
+        msgIn.value = q.get("msg") || "";
+        stageCard.style.display = "block";
+        renderModeStage();
+      }
+    })();
+  </script>
+</body>
+</html>
