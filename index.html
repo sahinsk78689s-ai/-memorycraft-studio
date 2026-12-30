@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MemoryCraft Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,600&family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg1: #2a091d;
+      --bg2: #120926;
+      --rose: #e11d48;
+      --pink: #fbcfe8;
+      --gold: #fde047;
+      --ink: #2b1420;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Plus Jakarta Sans", system-ui, sans-serif; }
+    body {
+      min-height: 100vh; color: #fff7fa;
+      background: radial-gradient(circle at 20% 10%, #be185d 0%, transparent 42%),
+                  radial-gradient(circle at 85% 90%, #4338ca 0%, transparent 45%),
+                  linear-gradient(160deg, var(--bg1), var(--bg2));
+      padding: 18px 14px 64px;
+    }
+    .wrap { max-width: 760px; margin: 0 auto; }
+    .head { text-align: center; margin-bottom: 16px; }
+    .head h1 {
+      font-family: "Playfair Display", serif; font-size: clamp(1.9rem, 4.5vw, 2.6rem);
+      background: linear-gradient(90deg, #fff, #fbcfe8, #fde047);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    }
+    .head p { color: #f5d0fe; font-size: 0.9rem; margin-top: 4px; }
+
+    .modes { display: grid; grid-template-columns: repeat(2, 1fr); gap: 9px; margin-bottom: 14px; }
+    @media (min-width: 620px) { .modes { grid-template-columns: repeat(4, 1fr); } }
+    .mode-btn {
+      background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; border-radius: 16px; padding: 11px 8px; font-weight: 800; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, #f43f5e, #db2777); border-color: #ffe4e6;
+      box-shadow: 0 10px 24px rgba(244,63,94,0.35);
+    }
+
+    .glass {
+      background: rgba(255,255,255,0.09); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 24px; padding: 18px; backdrop-filter: blur(14px); margin-bottom: 16px;
+    }
+    .field { margin-bottom: 12px; }
+    label { display: block; font-size: 0.85rem; font-weight: 700; color: #fbcfe8; margin-bottom: 5px; }
+    input[type="text"], input[type="date"], textarea {
+      width: 100%; background: rgba(15,10,25,0.72); border: 1px solid rgba(255,255,255,0.2);
+      color: #fff; border-radius: 14px; padding: 12px 14px; font-size: 0.95rem; outline: none;
+    }
+    textarea { min-height: 78px; resize: vertical; }
+
+    .drop {
+      border: 2px dashed rgba(251,207,232,0.55); border-radius: 16px; padding: 14px;
+      text-align: center; cursor: pointer; background: rgba(255,255,255,0.05);
+    }
+    .drop input { display: none; }
+    .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; margin-top: 10px; }
+    .thumb { position: relative; aspect-ratio: 1; border-radius: 10px; overflow: hidden; border: 2px solid #fff; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .thumb button {
+      position: absolute; top: 2px; right: 2px; width: 20px; height: 20px; border-radius: 50%;
+      border: none; background: rgba(0,0,0,0.75); color: #fff; cursor: pointer;
+    }
+
+    .per-photo-notes { margin-top: 12px; display: grid; gap: 8px; }
+    .note-row {
+      background: rgba(15,10,25,0.55); border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 12px; padding: 10px; display: grid; gap: 6px;
+    }
+    .note-row input { padding: 8px 10px; font-size: 0.85rem; }
+
+    .btn-save {
+      width: 100%; border: none; border-radius: 16px; padding: 14px; font-size: 1rem; font-weight: 900;
+      color: #fff; background: linear-gradient(90deg, #e11d48, #ec4899); cursor: pointer;
+      box-shadow: 0 12px 26px rgba(225,29,72,0.38);
+    }
+
+    /* Glossy Polaroid Camera (Video 1 Style) */
+    .studio-card {
+      background: linear-gradient(180deg, #fff5f7 0%, #ffe4e9 100%);
+      color: var(--ink); border-radius: 30px; padding: 20px 16px 24px;
+      box-shadow: 0 24px 55px rgba(0,0,0,0.5); text-align: center;
+    }
+    .studio-top {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 12px; font-size: 0.82rem; font-weight: 800; color: #9d174d;
+    }
+    .pill-badge { background: #fff; border: 1px solid #fbcfe8; padding: 6px 12px; border-radius: 999px; }
+    .hero-script { font-family: "Playfair Display", serif; font-style: italic; font-size: 1.5rem; color: #831843; }
+    .hero-name { font-family: "Caveat", cursive; font-size: 2.2rem; color: #be185d; line-height: 1; margin-bottom: 10px; }
+
+    .cam-housing {
+      position: relative; max-width: 340px; margin: 0 auto 14px;
+      background: linear-gradient(160deg, #ffd6e4 0%, #f9a8d4 52%, #f472b6 100%);
+      border: 4px solid #fff; border-radius: 32px; padding: 18px 18px 22px;
+      box-shadow: 0 16px 30px rgba(190,24,93,0.28), inset 0 4px 10px rgba(255,255,255,0.75);
+    }
+    .cam-strip {
+      position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+      width: 56px; height: 100%; display: flex; flex-direction: column; justify-content: space-between;
+      pointer-events: none; opacity: 0.9;
+    }
+    .cam-strip span { display: block; height: 14px; background: linear-gradient(90deg, #f43f5e, #fde047, #38bdf8); }
+    .cam-top-row { position: relative; z-index: 2; display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .flash-dot { width: 18px; height: 18px; border-radius: 50%; background: radial-gradient(circle, #fef9c3, #eab308); border: 2px solid #fff; }
+    .viewfinder { width: 34px; height: 24px; border-radius: 8px; background: #1e293b; border: 3px solid #fff; }
+
+    .lens-ring {
+      position: relative; z-index: 2; width: 122px; height: 122px; margin: 2px auto 12px; border-radius: 50%;
+      background: linear-gradient(145deg, #ffffff, #cbd5e1); padding: 10px; cursor: pointer;
+      box-shadow: 0 10px 22px rgba(15,23,42,0.35);
+    }
+    .lens-glass {
+      width: 100%; height: 100%; border-radius: 50%;
+      background: radial-gradient(circle at 32% 30%, #60a5fa 0%, #1e3a8a 38%, #090d16 78%);
+      border: 4px solid #0f172a; display: flex; align-items: center; justify-content: center;
+    }
+    .lens-glare { width: 24px; height: 12px; border-radius: 999px; background: rgba(255,255,255,0.65); transform: rotate(-28deg) translate(-12px, -12px); }
+
+    .charm {
+      position: absolute; right: -12px; top: 54%; background: #e11d48; color: #fff;
+      width: 34px; height: 34px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+      border: 3px solid #fff; box-shadow: 0 6px 14px rgba(0,0,0,0.25); font-size: 1rem;
+    }
+    .take-btn {
+      position: relative; z-index: 2; width: 100%; border: none; border-radius: 999px;
+      padding: 12px 18px; font-size: 1rem; font-weight: 900; color: #fff; cursor: pointer;
+      background: linear-gradient(90deg, #e11d48, #f43f5e); box-shadow: 0 8px 18px rgba(225,29,72,0.35);
+    }
+    .print-all-link {
+      display: inline-block; margin-top: 8px; font-size: 0.85rem; font-weight: 800; color: #9d174d;
+      background: none; border: none; text-decoration: underline; cursor: pointer;
+    }
+
+    /* Heart Collage */
+    .heart-grid {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+      max-width: 360px; margin: 12px auto 16px;
+    }
+    .heart-grid .tile {
+      background: #fff; padding: 5px 5px 14px; border-radius: 10px;
+      box-shadow: 0 8px 18px rgba(0,0,0,0.16); cursor: pointer; transition: transform 0.2s;
+    }
+    .heart-grid .tile:hover { transform: scale(1.04) rotate(-1deg); }
+    .heart-grid img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 6px; display: block; }
+    .heart-grid .num { font-family: "Caveat", cursive; font-size: 0.95rem; color: #831843; margin-top: 2px; }
+
+    /* 3D Flip Polaroid */
+    .flip-wrap { perspective: 1200px; max-width: 350px; margin: 0 auto 14px; }
+    .flip-card {
+      position: relative; min-height: 410px; transform-style: preserve-3d;
+      transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1); cursor: pointer;
+    }
+    .flip-card.flipped { transform: rotateY(180deg); }
+    .face {
+      position: absolute; inset: 0; backface-visibility: hidden; border-radius: 18px;
+      padding: 14px; box-shadow: 0 18px 36px rgba(0,0,0,0.25);
+    }
+    .front { background: #fff; color: #1f2937; display: flex; flex-direction: column; }
+    .front .pic-box { flex: 1; border-radius: 10px; overflow: hidden; background: #111827; display: flex; align-items: center; justify-content: center; }
+    .front img { width: 100%; height: 100%; object-fit: cover; }
+    .front .cap { font-family: "Caveat", cursive; font-size: 1.65rem; color: #831843; padding-top: 8px; }
+    .front .hint { font-size: 0.76rem; color: #6b7280; font-weight: 700; }
+    .back {
+      background: linear-gradient(160deg, #881337, #4c0519); color: #fff7fa;
+      transform: rotateY(180deg); display: flex; flex-direction: column; justify-content: center; padding: 24px;
+    }
+    .back .script-note { font-family: "Caveat", cursive; font-size: 1.85rem; line-height: 1.35; white-space: pre-wrap; color: #ffe4e6; }
+
+    /* 2027 Flow */
+    .night-wrap {
+      background: radial-gradient(circle at top, #312e81, #060916 78%);
+      border: 1px solid rgba(253,224,71,0.4); border-radius: 26px; padding: 22px; text-align: center;
+    }
+    .steps-bar { display: flex; gap: 6px; justify-content: center; margin-bottom: 14px; }
+    .steps-bar span { width: 24px; height: 5px; border-radius: 999px; background: rgba(255,255,255,0.22); }
+    .steps-bar span.on { background: var(--gold); }
+    .night-box {
+      background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 20px; padding: 24px 16px; min-height: 270px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+    }
+    .gold-cta {
+      border: none; border-radius: 999px; padding: 12px 24px; font-weight: 900; cursor: pointer;
+      background: linear-gradient(90deg, #fde047, #fb7185); color: #090d16;
+    }
+    .star-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .star-btn {
+      width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--gold);
+      background: rgba(253,224,71,0.15); color: var(--gold); font-size: 1.35rem; cursor: pointer;
+    }
+    .star-btn.got { background: #22c55e; color: #fff; border-color: #4ade80; }
+
+    .flash-overlay { position: fixed; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 999; transition: 0.2s; }
+    .flash-overlay.on { opacity: 0.94; }
+    .row-btns { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+    .share-line { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+    .share-line input { flex: 1; min-width: 180px; }
+    .btn {
+      border: 1px solid rgba(255,255,255,0.22); background: rgba(255,255,255,0.14); color: #fff;
+      border-radius: 12px; padding: 11px; font-weight: 800; cursor: pointer; text-decoration: none; text-align: center;
+    }
+    .btn.gold { background: #eab308; color: #090d16; border-color: #fde047; }
+    .btn.green { background: #16a34a; border-color: #22c55e; }
+    .btn.blue { background: #2563eb; border-color: #3b82f6; }
+    .status { text-align: center; color: var(--gold); font-size: 0.86rem; margin-top: 10px; min-height: 20px; }
+    .viewer-mode .creator-only { display: none !important; }
+    .viewer-foot { text-align: center; margin-top: 14px; }
+    .viewer-foot a { color: #fbcfe8; font-size: 0.88rem; text-decoration: underline; }
+    canvas.rec { display: none; }
+  </style>
+</head>
+<body>
+  <div class="flash-overlay" id="flashOverlay"></div>
+  <div class="wrap" id="wrap">
+    <div class="head">
+      <h1>MemoryCraft Studio</h1>
+      <p id="subtitle">Polaroid Camera, Heart Collage, 3D Flip Notes & 2027 Flow</p>
+    </div>
+
+    <div class="modes creator-only">
+      <button class="mode-btn active" data-mode="birthday"><span>🎂</span><span>Happy Birthday</span></button>
+      <button class="mode-btn" data-mode="friends"><span>📸</span><span>Friends</span></button>
+      <button class="mode-btn" data-mode="newyear2027"><span>🎆</span><span>New Year 2027</span></button>
+      <button class="mode-btn" data-mode="love"><span>💖</span><span>Love</span></button>
+    </div>
+
+    <div class="glass creator-only">
+      <div class="field">
+        <label for="nameInput">Name</label>
+        <input type="text" id="nameInput" placeholder="Enter name" />
+      </div>
+      <div class="field">
+        <label for="dobInput">Date of Birth</label>
+        <input type="date" id="dobInput" />
+      </div>
+      <div class="field">
+        <label for="msgInput">Default Message (back of flipped photo)</label>
+        <textarea id="msgInput" placeholder="Write your message..."></textarea>
+      </div>
+      <div class="field">
+        <label>Add Photos (1 to 10)</label>
+        <label class="drop" for="photoInput">
+          <div style="font-weight:900;">📷 Tap to Add Photos</div>
+          <div style="font-size:0.8rem;color:#f5d0fe;">JPG / PNG • Embedded in Offline Gift (.html)</div>
+          <input type="file" id="photoInput" accept="image/*" multiple />
+        </label>
+        <div class="thumbs" id="thumbs"></div>
+        <div class="per-photo-notes" id="perPhotoNotes"></div>
+      </div>
+      <button class="btn-save" id="saveBtn">Save & Create Link</button>
+    </div>
+
+    <div class="glass" id="stageCard" style="display:none;">
+      <div id="stage"></div>
+
+      <div class="share-line creator-only">
+        <input type="text" id="shareUrl" readonly />
+        <button class="btn" id="copyBtn">Copy Link</button>
+      </div>
+      <div class="row-btns creator-only">
+        <button class="btn gold" id="giftHtmlBtn">Save Offline Gift (.html)</button>
+        <button class="btn blue" id="videoBtn">Download Video (.webm)</button>
+        <a class="btn green" id="waBtn" target="_blank" rel="noopener">WhatsApp</a>
+      </div>
+      <div class="status" id="status"></div>
+      <div class="viewer-foot" id="viewerFoot" style="display:none;">
+        <a href="./">Create your own MemoryCraft surprise</a>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="recCanvas" width="720" height="900" class="rec"></canvas>
+
+  <script>
+    const DB_NAME = "MemoryCraftFinal", STORE = "bundle";
+    let db = null, mode = "birthday", photos = [], captions = [], notes = [];
+    let activeIdx = 0, flipped = false, showAllGrid = false, nyStep = 0, caught = new Set(), holdTimer = null, holding = false;
+
+    const wrap = document.getElementById("wrap");
+    const modeBtns = document.querySelectorAll(".mode-btn");
+    const nameInput = document.getElementById("nameInput");
+    const dobInput = document.getElementById("dobInput");
+    const msgInput = document.getElementById("msgInput");
+    const photoInput = document.getElementById("photoInput");
+    const thumbs = document.getElementById("thumbs");
+    const perPhotoNotes = document.getElementById("perPhotoNotes");
+    const stageCard = document.getElementById("stageCard");
+    const stage = document.getElementById("stage");
+    const statusEl = document.getElementById("status");
+
+    function openDB() {
+      return new Promise((r) => {
+        const req = indexedDB.open(DB_NAME, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+        req.onsuccess = () => { db = req.result; r(db); };
+        req.onerror = () => r(null);
+      });
+    }
+    async function saveBundle() {
+      if (!db) return;
+      const tx = db.transaction(STORE, "readwrite");
+      tx.objectStore(STORE).put({ photos, captions, notes }, "current");
+    }
+    async function loadBundle() {
+      if (!db) return;
+      return new Promise((r) => {
+        const tx = db.transaction(STORE, "readonly");
+        const req = tx.objectStore(STORE).get("current");
+        req.onsuccess = () => {
+          const d = req.result || {};
+          photos = d.photos || [];
+          captions = d.captions || [];
+          notes = d.notes || [];
+          r();
+        };
+        req.onerror = () => r();
+      });
+    }
+
+    function flash() {
+      const f = document.getElementById("flashOverlay");
+      f.classList.add("on");
+      setTimeout(() => f.classList.remove("on"), 190);
+    }
+
+    function setMode(m) {
+      mode = ["birthday", "friends", "newyear2027", "love"].includes(m) ? m : "birthday";
+      modeBtns.forEach(b => b.classList.toggle("active", b.dataset.mode === mode));
+      flipped = false; nyStep = 0; caught.clear();
+      if (stageCard.style.display !== "none") renderStage();
+    }
+    modeBtns.forEach(b => b.addEventListener("click", () => setMode(b.dataset.mode)));
+
+    photoInput.addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 10 - photos.length);
+      files.forEach((file) => {
+        const r = new FileReader();
+        r.onload = async () => {
+          photos.push(r.result);
+          captions.push(`Memory ${String(photos.length).padStart(2, "0")}`);
+          notes.push("");
+          renderThumbs();
+          await saveBundle();
+        };
+        r.readAsDataURL(file);
+      });
+      photoInput.value = "";
+    });
+
+    function renderThumbs() {
+      thumbs.innerHTML = "";
+      perPhotoNotes.innerHTML = "";
+      photos.forEach((src, i) => {
+        const d = document.createElement("div");
+        d.className = "thumb";
+        d.innerHTML = `<img src="${src}" /><button type="button">×</button>`;
+        d.querySelector("button").onclick = async () => {
+          photos.splice(i, 1); captions.splice(i, 1); notes.splice(i, 1);
+          renderThumbs();
+          await saveBundle();
+        };
+        thumbs.appendChild(d);
+
+        const row = document.createElement("div");
+        row.className = "note-row";
+        row.innerHTML = `
+          <input type="text" value="${captions[i] || ""}" placeholder="Photo ${i + 1} front caption" data-cap="${i}" />
+          <input type="text" value="${notes[i] || ""}" placeholder="Photo ${i + 1} back note (optional)" data-note="${i}" />
+        `;
+        row.querySelector("[data-cap]").oninput = async (ev) => { captions[i] = ev.target.value; await saveBundle(); };
+        row.querySelector("[data-note]").oninput = async (ev) => { notes[i] = ev.target.value; await saveBundle(); };
+        perPhotoNotes.appendChild(row);
+      });
+    }
+
+    function meta() {
+      return {
+        name: nameInput.value.trim() || "Special One",
+        dob: dobInput.value || "",
+        msg: msgInput.value.trim() || "Every moment with you is a memory worth keeping."
+      };
+    }
+
+    function renderStage() {
+      const { name, dob, msg } = meta();
+      if (mode === "newyear2027") {
+        const steps = [
+          { t: "Ruko! 31 Dec → 2027", b: `Some memories deserve more than a text, ${name}.`, c: "Open Door →" },
+          { t: "Seal the Heart", b: "Tap to unlock your 2027 surprise trail.", c: "Continue →" },
+          { t: "Catch 5 Stars", b: "Tap every star for a wish in 2027.", c: "Next →" },
+          { t: "Sky Lantern", b: "Send your lantern into the night sky.", c: "Countdown →" },
+          { t: "Hold for 2027", b: "Press & hold to launch fireworks.", c: "HOLD 3... 2... 1..." },
+          { t: `Happy New Year 2027, ${name} 🎉`, b: `${dob ? "DOB: " + dob + " • " : ""}${msg}`, c: "Replay" }
+        ];
+        const s = steps[nyStep];
+        stage.innerHTML = `
+          <div class="night-wrap">
+            <div class="steps-bar">${steps.map((_, i) => `<span class="${i <= nyStep ? "on" : ""}"></span>`).join("")}</div>
+            <div class="night-box">
+              <div style="color:var(--gold);font-weight:900;font-size:1.25rem;">${s.t}</div>
+              <p style="max-width:440px;line-height:1.6;">${s.b}</p>
+              ${nyStep === 2 ? `<div class="star-row">${[0,1,2,3,4].map(i => `<button class="star-btn ${caught.has(i) ? "got" : ""}" data-s="${i}">★</button>`).join("")}</div>` : ""}
+              ${nyStep === 4 ? `<button class="gold-cta" id="holdBtn">${s.c}</button>` : `<button class="gold-cta" id="nyNext">${s.c}</button>`}
+              ${nyStep === 5 ? `<a class="btn green" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Happy New Year 2027, ${name}! ${msg}`)}">Reply on WhatsApp</a>` : ""}
+            </div>
+          </div>`;
+        stage.querySelectorAll(".star-btn").forEach(b => b.onclick = () => { caught.add(Number(b.dataset.s)); renderStage(); });
+        document.getElementById("nyNext")?.addEventListener("click", () => { nyStep = nyStep < 5 ? nyStep + 1 : 0; if (nyStep === 0) caught.clear(); renderStage(); });
+        const holdBtn = document.getElementById("holdBtn");
+        if (holdBtn) {
+          const start = () => { holding = true; holdBtn.textContent = "Launching Fireworks..."; holdTimer = setTimeout(() => { if (holding) { nyStep = 5; renderStage(); } }, 1100); };
+          const stop = () => { holding = false; clearTimeout(holdTimer); };
+          holdBtn.onmousedown = holdBtn.ontouchstart = start;
+          holdBtn.onmouseup = holdBtn.onmouseleave = holdBtn.ontouchend = stop;
+        }
+        return;
+      }
+
+      const cur = photos.length ? photos[activeIdx % photos.length] : "";
+      const cap = captions[activeIdx] || (mode === "birthday" ? `Happy Birthday ${name}` : `Our Memories`);
+      const backNote = (notes[activeIdx] && notes[activeIdx].trim()) || msg;
+      const modeTitle = mode === "birthday" ? "Birthday Camera" : mode === "friends" ? "Friends Camera" : "Love Camera";
+
+      stage.innerHTML = `
+        <div class="studio-card">
+          <div class="studio-top">
+            <span class="pill-badge">Album ${photos.length ? (activeIdx % photos.length) + 1 : 0} / ${Math.max(10, photos.length)}</span>
+            <span class="pill-badge">${modeTitle}</span>
+          </div>
+          <div class="hero-script">For ${name}</div>
+          <div class="hero-name">${dob ? "DOB: " + dob : "VIP Memories"}</div>
+
+          <div class="cam-housing">
+            <div class="cam-strip"><span></span><span></span><span></span><span></span></div>
+            <div class="charm">❤️</div>
+            <div class="cam-top-row"><div class="flash-dot"></div><div class="viewfinder"></div></div>
+            <div class="lens-ring" id="lensBtn"><div class="lens-glass"><div class="lens-glare"></div></div></div>
+            <button class="take-btn" id="snapBtn">Take a photo</button>
+            <button class="print-all-link" id="gridBtn">${showAllGrid ? "Hide album grid" : "Print all / Show grid"}</button>
+          </div>
+
+          ${showAllGrid && photos.length ? `
+            <div class="heart-grid">
+              ${photos.map((src, i) => `<div class="tile" data-i="${i}"><img src="${src}" /><div class="num">${String(i+1).padStart(2,"0")}</div></div>`).join("")}
+            </div>` : ""}
+
+          <div class="flip-wrap">
+            <div class="flip-card ${flipped ? "flipped" : ""}" id="flipCard">
+              <div class="face front">
+                <div class="pic-box">${cur ? `<img src="${cur}" />` : `<div style="color:#fff;padding:14px;">Add photos & tap Take a photo</div>`}</div>
+                <div class="cap">${cap}</div>
+                <div class="hint">Tap photo to flip for note</div>
+              </div>
+              <div class="face back">
+                <div class="script-note">${backNote}</div>
+                <div style="margin-top:18px;font-size:0.8rem;opacity:0.8;">Tap again to flip back</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row-btns">
+            <button class="btn" style="color:#831843;background:#fbcfe8;" id="prevBtn">← Prev</button>
+            <button class="btn" style="color:#831843;background:#fbcfe8;" id="flipBtn">Flip Note</button>
+            <button class="btn" style="color:#831843;background:#fbcfe8;" id="nextBtn">Next →</button>
+          </div>
+        </div>`;
+
+      const snap = () => { flash(); flipped = false; if (photos.length) activeIdx = (activeIdx + 1) % photos.length; renderStage(); };
+      document.getElementById("lensBtn").onclick = snap;
+      document.getElementById("snapBtn").onclick = snap;
+      document.getElementById("gridBtn").onclick = () => { showAllGrid = !showAllGrid; renderStage(); };
+      document.getElementById("flipCard").onclick = () => { flipped = !flipped; renderStage(); };
+      document.getElementById("flipBtn").onclick = () => { flipped = !flipped; renderStage(); };
+      document.getElementById("prevBtn").onclick = () => { if (!photos.length) return; activeIdx = (activeIdx - 1 + photos.length) % photos.length; flipped = false; renderStage(); };
+      document.getElementById("nextBtn").onclick = () => { if (!photos.length) return; activeIdx = (activeIdx + 1) % photos.length; flipped = false; renderStage(); };
+      stage.querySelectorAll(".heart-grid .tile").forEach(t => t.onclick = () => { activeIdx = Number(t.dataset.i); flipped = false; renderStage(); });
+    }
+
+    async function saveLink() {
+      await saveBundle();
+      const { name, dob, msg } = meta();
+      const q = new URLSearchParams({ view: "1", mode, name, dob, msg });
+      const url = `${location.origin}${location.pathname}?${q.toString()}`;
+      document.getElementById("shareUrl").value = url;
+      document.getElementById("waBtn").href = `https://wa.me/?text=${encodeURIComponent(url)}`;
+      stageCard.style.display = "block";
+      renderStage();
+      statusEl.textContent = "Saved! Use Offline Gift (.html) to send photos & notes to any phone.";
+    }
+    document.getElementById("saveBtn").addEventListener("click", saveLink);
+
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("shareUrl").value);
+      statusEl.textContent = "Link copied!";
+    });
+
+    document.getElementById("giftHtmlBtn").addEventListener("click", () => {
+      const data = JSON.stringify({ mode, ...meta(), photos, captions, notes });
+      const html = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MemoryCraft Gift</title><link href="https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap" rel="stylesheet"></head><body style="margin:0;background:linear-gradient(160deg,#2a091d,#120926);color:#fff;font-family:system-ui;padding:20px;text-align:center"><div id="app"></div><script>const d=${data};const cards=d.photos.map((s,i)=>'<div style="display:inline-block;width:280px;background:#fff;color:#2b1420;border-radius:16px;padding:12px;margin:10px;box-shadow:0 14px 30px rgba(0,0,0,.35)"><img src="'+s+'" style="width:100%;height:220px;object-fit:cover;border-radius:10px"><div style="font-family:Caveat,cursive;font-size:1.7rem;color:#831843;margin-top:8px">'+(d.captions[i]||'')+'</div><div style="font-size:.92rem;color:#4b5563;margin-top:4px">'+(d.notes[i]||d.msg)+'</div></div>').join('');document.getElementById("app").innerHTML='<h1 style="font-size:2rem">For '+d.name+'</h1><p style="opacity:.85">'+(d.dob||'')+'</p><div>'+cards+'</div>';<\/script></body></html>`;
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([html], { type: "text/html" }));
+      a.download = `memorycraft-${mode}-gift.html`;
+      a.click();
+      statusEl.textContent = "Offline Gift (.html) downloaded!";
+    });
+
+    document.getElementById("videoBtn").addEventListener("click", () => {
+      const c = document.getElementById("recCanvas");
+      const ctx = c.getContext("2d");
+      const { name, dob, msg } = meta();
+      const stream = c.captureStream(24);
+      const chunks = [];
+      const rec = new MediaRecorder(stream);
+      rec.ondataavailable = e => e.data.size && chunks.push(e.data);
+      rec.onstop = () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+        a.download = `memorycraft-${mode}.webm`;
+        a.click();
+        statusEl.textContent = "Video downloaded!";
+      };
+      statusEl.textContent = "Recording animated video...";
+      rec.start();
+      const start = performance.now();
+      const dur = Math.max(4200, photos.length * 1600);
+      const loop = async () => {
+        const t = (performance.now() - start) / 1000;
+        const g = ctx.createLinearGradient(0, 0, 720, 900);
+        g.addColorStop(0, "#831843"); g.addColorStop(1, "#1e1b4b");
+        ctx.fillStyle = g; ctx.fillRect(0, 0, 720, 900);
+        ctx.fillStyle = "#fde047"; ctx.font = "800 32px system-ui"; ctx.textAlign = "center";
+        ctx.fillText(mode.toUpperCase(), 360, 82);
+        ctx.fillStyle = "#fff"; ctx.font = "800 48px system-ui";
+        ctx.fillText(name, 360, 142);
+        if (dob) { ctx.font = "600 24px system-ui"; ctx.fillText("DOB: " + dob, 360, 180); }
+        if (photos.length) {
+          const img = new Image();
+          await new Promise(r => { img.onload = () => { ctx.drawImage(img, 90, 215, 540, 435); r(); }; img.src = photos[Math.floor(t / 1.5) % photos.length]; });
+        }
+        ctx.fillStyle = "#fff"; ctx.font = "500 28px system-ui";
+        const words = msg.split(/\s+/); let line = "", y = 715;
+        for (const w of words) {
+          const test = line + w + " ";
+          if (ctx.measureText(test).width > 600) { ctx.fillText(line.trim(), 360, y); line = w + " "; y += 38; }
+          else line = test;
+        }
+        if (line.trim()) ctx.fillText(line.trim(), 360, y);
+        if (performance.now() - start < dur) requestAnimationFrame(loop);
+        else rec.stop();
+      };
+      loop();
+    });
+
+    (async function init() {
+      await openDB();
+      await loadBundle();
+      renderThumbs();
+      const q = new URLSearchParams(location.search);
+      if (q.get("view") === "1") {
+        wrap.classList.add("viewer-mode");
+        document.getElementById("viewerFoot").style.display = "block";
+        document.getElementById("subtitle").textContent = "Tap shutter, flip photo for note & play";
+        mode = q.get("mode") || "birthday";
+        nameInput.value = q.get("name") || "";
+        dobInput.value = q.get("dob") || "";
+        msgInput.value = q.get("msg") || "";
+        stageCard.style.display = "block";
+        renderStage();
+      }
+    })();
+  </script>
+</body>
+</html>
