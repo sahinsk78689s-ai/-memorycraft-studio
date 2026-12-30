@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MemoryCraft Studio</title>
+  <link rel="icon" type="image/svg+xml" href="public/favicon.svg" />
+  <style>
+    :root {
+      --bg1: #0f172a;
+      --bg2: #1e1b4b;
+      --card: rgba(255, 255, 255, 0.08);
+      --border: rgba(255, 255, 255, 0.16);
+      --text: #f8fafc;
+      --muted: #cbd5e1;
+      --accent: #f43f5e;
+      --accent2: #8b5cf6;
+      --radius: 18px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+
+    body {
+      min-height: 100vh;
+      color: var(--text);
+      background: radial-gradient(circle at top left, #312e81, transparent 45%),
+                  radial-gradient(circle at bottom right, #881337, transparent 45%),
+                  linear-gradient(135deg, var(--bg1), var(--bg2));
+      padding: 20px 14px 48px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    header h1 {
+      font-size: clamp(1.7rem, 4vw, 2.3rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #fde047, #fb7185, #c084fc);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    header p {
+      color: var(--muted);
+      font-size: 0.95rem;
+      margin-top: 6px;
+    }
+
+    .modes {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-bottom: 20px;
+    }
+
+    @media (min-width: 600px) {
+      .modes { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    .mode-btn {
+      background: var(--card);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 14px;
+      padding: 14px 10px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.92rem;
+      transition: all 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      backdrop-filter: blur(10px);
+    }
+
+    .mode-btn span.icon { font-size: 1.5rem; }
+
+    .mode-btn:hover { transform: translateY(-2px); border-color: rgba(255,255,255,0.4); }
+
+    .mode-btn.active {
+      background: linear-gradient(135deg, rgba(244,63,94,0.35), rgba(139,92,246,0.35));
+      border-color: #fb7185;
+      box-shadow: 0 8px 24px rgba(244,63,94,0.25);
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      backdrop-filter: blur(14px);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+      margin-bottom: 20px;
+    }
+
+    .field { margin-bottom: 16px; }
+
+    label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: #e2e8f0;
+      margin-bottom: 6px;
+    }
+
+    input[type="text"],
+    input[type="date"],
+    textarea {
+      width: 100%;
+      background: rgba(15, 23, 42, 0.65);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.96rem;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    input:focus, textarea:focus { border-color: #fb7185; }
+    textarea { min-height: 96px; resize: vertical; line-height: 1.45; }
+
+    .photo-upload-box {
+      border: 2px dashed rgba(255,255,255,0.28);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      background: rgba(15, 23, 42, 0.35);
+      transition: border-color 0.2s ease;
+    }
+    .photo-upload-box:hover { border-color: #fb7185; }
+    .photo-upload-box input { display: none; }
+
+    .thumbs {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .thumb-wrap {
+      position: relative;
+      aspect-ratio: 1;
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .thumb-remove {
+      position: absolute;
+      top: 4px; right: 4px;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(0,0,0,0.75);
+      color: #fff;
+      font-size: 12px;
+      cursor: pointer;
+      line-height: 20px;
+    }
+
+    .btn-primary {
+      width: 100%;
+      border: none;
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: #fff;
+      background: linear-gradient(90deg, #f43f5e, #8b5cf6);
+      cursor: pointer;
+      box-shadow: 0 10px 25px rgba(244,63,94,0.3);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .btn-primary:hover { transform: translateY(-1px); opacity: 0.96; }
+
+    .preview-section { display: none; }
+    .preview-section.visible { display: block; }
+
+    .canvas-wrap {
+      width: 100%;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--border);
+      background: #020617;
+      margin-bottom: 14px;
+    }
+
+    canvas { width: 100%; height: auto; display: block; }
+
+    .link-box {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .link-box input {
+      flex: 1;
+      min-width: 200px;
+      font-size: 0.85rem;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 10px;
+    }
+
+    .btn-sec {
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      border-radius: 12px;
+      padding: 11px 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      transition: background 0.2s ease;
+    }
+    .btn-sec:hover { background: rgba(255,255,255,0.2); }
+    .btn-sec.accent { background: #16a34a; border-color: #22c55e; }
+    .btn-sec.blue { background: #2563eb; border-color: #3b82f6; }
+
+    .status {
+      text-align: center;
+      font-size: 0.85rem;
+      color: #fde047;
+      margin-top: 10px;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>MemoryCraft Studio</h1>
+      <p>Create animated greeting cards, share links & download videos</p>
+    </header>
+
+    <div class="modes" id="modes">
+      <button class="mode-btn active" data-mode="birthday">
+        <span class="icon">🎂</span>
+        <span>Happy Birthday</span>
+      </button>
+      <button class="mode-btn" data-mode="friends">
+        <span class="icon">🤝</span>
+        <span>Friends</span>
+      </button>
+      <button class="mode-btn" data-mode="newyear2027">
+        <span class="icon">🎆</span>
+        <span>New Year 2027</span>
+      </button>
+      <button class="mode-btn" data-mode="love">
+        <span class="icon">❤️</span>
+        <span>Love</span>
+      </button>
+    </div>
+
+    <div class="panel">
+      <div class="field">
+        <label for="nameInput">Name</label>
+        <input type="text" id="nameInput" placeholder="Enter name" />
+      </div>
+
+      <div class="field">
+        <label for="dobInput">Date of Birth</label>
+        <input type="date" id="dobInput" />
+      </div>
+
+      <div class="field">
+        <label for="msgInput">Your Message</label>
+        <textarea id="msgInput" placeholder="Write whatever you want to say..."></textarea>
+      </div>
+
+      <div class="field">
+        <label>Add Photos (1 to 10)</label>
+        <label class="photo-upload-box" for="photoInput">
+          <div style="font-size:1.3rem;margin-bottom:4px;">📷</div>
+          <div style="font-weight:600;">Tap to add photos</div>
+          <div style="font-size:0.8rem;color:#cbd5e1;margin-top:2px;">Up to 10 photos (JPG/PNG)</div>
+          <input type="file" id="photoInput" accept="image/*" multiple />
+        </label>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+
+      <button class="btn-primary" id="saveBtn">Save & Create Shareable Link</button>
+    </div>
+
+    <div class="panel preview-section" id="previewSection">
+      <div class="canvas-wrap">
+        <canvas id="cardCanvas" width="720" height="900"></canvas>
+      </div>
+
+      <div class="link-box">
+        <input type="text" id="shareLink" readonly />
+        <button class="btn-sec" id="copyBtn">Copy Link</button>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn-sec blue" id="downloadVideoBtn">Download Video (.webm)</button>
+        <button class="btn-sec" id="downloadImgBtn">Download Image (.png)</button>
+        <a class="btn-sec accent" id="whatsappBtn" target="_blank" rel="noopener">Share on WhatsApp</a>
+        <a class="btn-sec" id="facebookBtn" target="_blank" rel="noopener">Share on Facebook</a>
+      </div>
+      <div class="status" id="statusMsg"></div>
+    </div>
+  </div>
+
+  <script>
+    const THEMES = {
+      birthday: { title: "Happy Birthday", c1: "#311042", c2: "#be185d", accent: "#fde047", icon: "🎂" },
+      friends: { title: "Best Friends Forever", c1: "#0c4a6e", c2: "#0f766e", accent: "#67e8f9", icon: "🤝" },
+      newyear2027: { title: "Happy New Year 2027", c1: "#090d16", c2: "#312e81", accent: "#fbbf24", icon: "🎆" },
+      love: { title: "With All My Love", c1: "#4c0519", c2: "#9f1239", accent: "#fda4af", icon: "❤️" }
+    };
+
+    let currentMode = "birthday";
+    let uploadedImages = [];
+    let animId = null;
+    let startTime = performance.now();
+
+    const modeBtns = document.querySelectorAll(".mode-btn");
+    const nameInput = document.getElementById("nameInput");
+    const dobInput = document.getElementById("dobInput");
+    const msgInput = document.getElementById("msgInput");
+    const photoInput = document.getElementById("photoInput");
+    const thumbs = document.getElementById("thumbs");
+    const saveBtn = document.getElementById("saveBtn");
+    const previewSection = document.getElementById("previewSection");
+    const canvas = document.getElementById("cardCanvas");
+    const ctx = canvas.getContext("2d");
+    const shareLinkInput = document.getElementById("shareLink");
+    const copyBtn = document.getElementById("copyBtn");
+    const downloadVideoBtn = document.getElementById("downloadVideoBtn");
+    const downloadImgBtn = document.getElementById("downloadImgBtn");
+    const whatsappBtn = document.getElementById("whatsappBtn");
+    const facebookBtn = document.getElementById("facebookBtn");
+    const statusMsg = document.getElementById("statusMsg");
+
+    const particles = Array.from({ length: 36 }, () => ({
+      x: Math.random() * 720,
+      y: Math.random() * 900,
+      r: 2 + Math.random() * 4,
+      s: 0.4 + Math.random() * 1.2,
+      a: 0.25 + Math.random() * 0.55
+    }));
+
+    function setMode(mode) {
+      currentMode = THEMES[mode] ? mode : "birthday";
+      modeBtns.forEach(b => b.classList.toggle("active", b.dataset.mode === currentMode));
+    }
+
+    modeBtns.forEach(btn => {
+      btn.addEventListener("click", () => {
+        setMode(btn.dataset.mode);
+        if (previewSection.classList.contains("visible")) drawFrame(performance.now());
+      });
+    });
+
+    photoInput.addEventListener("change", (e) => {
+      const files = Array.from(e.target.files || []);
+      const remaining = 10 - uploadedImages.length;
+      if (remaining <= 0) {
+        statusMsg.textContent = "Maximum 10 photos allowed.";
+        return;
+      }
+      files.slice(0, remaining).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const img = new Image();
+          img.onload = () => {
+            uploadedImages.push({ src: reader.result, img });
+            renderThumbs();
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
+      photoInput.value = "";
+    });
+
+    function renderThumbs() {
+      thumbs.innerHTML = "";
+      uploadedImages.forEach((item, idx) => {
+        const wrap = document.createElement("div");
+        wrap.className = "thumb-wrap";
+        const img = document.createElement("img");
+        img.src = item.src;
+        const rm = document.createElement("button");
+        rm.className = "thumb-remove";
+        rm.textContent = "×";
+        rm.onclick = () => {
+          uploadedImages.splice(idx, 1);
+          renderThumbs();
+        };
+        wrap.appendChild(img);
+        wrap.appendChild(rm);
+        thumbs.appendChild(wrap);
+      });
+    }
+
+    function wrapText(context, text, x, y, maxWidth, lineHeight, maxLines) {
+      const words = (text || "").split(/\s+/);
+      let line = "";
+      let lines = [];
+      for (let i = 0; i < words.length; i++) {
+        const testLine = line + words[i] + " ";
+        if (context.measureText(testLine).width > maxWidth && i > 0) {
+          lines.push(line.trim());
+          line = words[i] + " ";
+        } else {
+          line = testLine;
+        }
+      }
+      if (line.trim()) lines.push(line.trim());
+      if (lines.length > maxLines) {
+        lines = lines.slice(0, maxLines);
+        lines[maxLines - 1] = lines[maxLines - 1].replace(/.{0,3}$/, "...");
+      }
+      lines.forEach((l, i) => context.fillText(l, x, y + i * lineHeight));
+    }
+
+    function drawRoundedImageCover(img, x, y, w, h, r) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.clip();
+
+      const imgRatio = img.width / img.height;
+      const boxRatio = w / h;
+      let sx = 0, sy = 0, sw = img.width, sh = img.height;
+      if (imgRatio > boxRatio) {
+        sw = img.height * boxRatio;
+        sx = (img.width - sw) / 2;
+      } else {
+        sh = img.width / boxRatio;
+        sy = (img.height - sh) / 2;
+      }
+      ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+      ctx.restore();
+    }
+
+    function drawFrame(now) {
+      const t = THEMES[currentMode];
+      const elapsed = (now - startTime) / 1000;
+      const W = canvas.width, H = canvas.height;
+
+      const grad = ctx.createLinearGradient(0, 0, W, H);
+      grad.addColorStop(0, t.c1);
+      grad.addColorStop(1, t.c2);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, W, H);
+
+      particles.forEach(p => {
+        const py = (p.y - elapsed * p.s * 35) % H;
+        const yPos = py < 0 ? py + H : py;
+        ctx.beginPath();
+        ctx.arc(p.x, yPos, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${p.a})`;
+        ctx.fill();
+      });
+
+      ctx.textAlign = "center";
+      ctx.fillStyle = t.accent;
+      ctx.font = "700 28px system-ui, sans-serif";
+      ctx.fillText(`${t.icon}  ${t.title.toUpperCase()}  ${t.icon}`, W / 2, 74);
+
+      const displayName = nameInput.value.trim() || "Special One";
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "800 46px system-ui, sans-serif";
+      ctx.fillText(displayName, W / 2, 134);
+
+      if (dobInput.value) {
+        ctx.fillStyle = "rgba(255,255,255,0.85)";
+        ctx.font = "500 22px system-ui, sans-serif";
+        ctx.fillText(`DOB: ${dobInput.value}`, W / 2, 172);
+      }
+
+      const boxX = 76, boxY = 205, boxW = W - 152, boxH = 420;
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.roundRect(boxX - 10, boxY - 10, boxW + 20, boxH + 20, 26);
+      ctx.fill();
+
+      if (uploadedImages.length > 0) {
+        const idx = Math.floor(elapsed / 2.2) % uploadedImages.length;
+        drawRoundedImageCover(uploadedImages[idx].img, boxX, boxY, boxW, boxH, 20);
+      } else {
+        ctx.fillStyle = "rgba(15,23,42,0.5)";
+        ctx.beginPath();
+        ctx.roundRect(boxX, boxY, boxW, boxH, 20);
+        ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.75)";
+        ctx.font = "600 24px system-ui, sans-serif";
+        ctx.fillText("Add photos to show here", W / 2, boxY + boxH / 2);
+      }
+
+      ctx.fillStyle = "#f8fafc";
+      ctx.font = "500 26px system-ui, sans-serif";
+      const message = msgInput.value.trim() || "Wishing you endless happiness, joy, and unforgettable memories!";
+      wrapText(ctx, message, W / 2, 685, W - 110, 36, 4);
+
+      ctx.fillStyle = "rgba(255,255,255,0.55)";
+      ctx.font = "500 18px system-ui, sans-serif";
+      ctx.fillText("Made with MemoryCraft Studio", W / 2, H - 30);
+
+      animId = requestAnimationFrame(drawFrame);
+    }
+
+    function generateLinkAndPreview() {
+      const params = new URLSearchParams();
+      params.set("mode", currentMode);
+      if (nameInput.value.trim()) params.set("name", nameInput.value.trim());
+      if (dobInput.value) params.set("dob", dobInput.value);
+      if (msgInput.value.trim()) params.set("msg", msgInput.value.trim());
+
+      const url = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+      shareLinkInput.value = url;
+      const shareText = `Check out this ${THEMES[currentMode].title} card! ${url}`;
+      whatsappBtn.href = `https://wa.me/?text=${encodeURIComponent(shareText)}`;
+      facebookBtn.href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+
+      previewSection.classList.add("visible");
+      if (animId) cancelAnimationFrame(animId);
+      startTime = performance.now();
+      drawFrame(startTime);
+      previewSection.scrollIntoView({ behavior: "smooth" });
+      statusMsg.textContent = "Preview ready! Copy your link or download the video.";
+    }
+
+    saveBtn.addEventListener("click", generateLinkAndPreview);
+
+    copyBtn.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(shareLinkInput.value);
+        statusMsg.textContent = "Shareable link copied!";
+      } catch {
+        shareLinkInput.select();
+        document.execCommand("copy");
+        statusMsg.textContent = "Shareable link copied!";
+      }
+    });
+
+    downloadImgBtn.addEventListener("click", () => {
+      const a = document.createElement("a");
+      a.download = `memorycraft-${currentMode}.png`;
+      a.href = canvas.toDataURL("image/png");
+      a.click();
+      statusMsg.textContent = "Image downloaded!";
+    });
+
+    downloadVideoBtn.addEventListener("click", () => {
+      if (!canvas.captureStream || !window.MediaRecorder) {
+        statusMsg.textContent = "Video recording not supported in this browser.";
+        return;
+      }
+      const durationMs = Math.max(4500, uploadedImages.length * 2200);
+      const stream = canvas.captureStream(30);
+      const chunks = [];
+      let recorder;
+      try {
+        recorder = new MediaRecorder(stream, { mimeType: "video/webm;codecs=vp8" });
+      } catch {
+        recorder = new MediaRecorder(stream);
+      }
+
+      recorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      recorder.onstop = () => {
+        const blob = new Blob(chunks, { type: "video/webm" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `memorycraft-${currentMode}.webm`;
+        a.click();
+        statusMsg.textContent = "Animated video downloaded!";
+        downloadVideoBtn.disabled = false;
+      };
+
+      startTime = performance.now();
+      downloadVideoBtn.disabled = true;
+      statusMsg.textContent = "Recording animated video... please wait a few seconds.";
+      recorder.start();
+      setTimeout(() => recorder.stop(), durationMs);
+    });
+
+    (function loadFromQuery() {
+      const q = new URLSearchParams(window.location.search);
+      if (q.has("mode") || q.has("name") || q.has("msg") || q.has("dob")) {
+        if (q.get("mode")) setMode(q.get("mode"));
+        if (q.get("name")) nameInput.value = q.get("name");
+        if (q.get("dob")) dobInput.value = q.get("dob");
+        if (q.get("msg")) msgInput.value = q.get("msg");
+        generateLinkAndPreview();
+      }
+    })();
+  </script>
+</body>
+</html>
